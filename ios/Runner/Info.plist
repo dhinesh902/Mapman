@@ -6,6 +6,8 @@
   <key>NSUserNotificationUsageDescription</key>
   <string>This app uses notifications to keep you updated.</string>
 
+   <key>FlutterDeepLinkingEnabled</key>
+   <true/>
 
    <key>LSApplicationQueriesSchemes</key>
    <array>
@@ -13,7 +15,11 @@
      <string>tel</string>
      <string>mailto</string>
      <string>whatsapp</string>
-
+     <string>tez</string>
+     <string>gpay</string>
+     <string>phonepe</string>
+     <string>paytmmp</string>
+     <string>upi</string>
    </array>
 
     <key>NSLocationWhenInUseUsageDescription</key>

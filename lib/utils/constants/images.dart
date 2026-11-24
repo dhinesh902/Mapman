@@ -93,6 +93,7 @@ class AppIcons {
   static const String chatsP = 'assets/images/png/chats.png';
   static const String p24 = 'assets/images/png/24h.png';
   static const String rupeeCoinP = 'assets/images/png/rupee_coin.png';
+  static const String walletP = 'assets/images/png/wallet.png';
   static const String videoAppP = 'assets/images/png/video_app.png';
   static const String videographyP = 'assets/images/png/videography.png';
   static const String videoClipP = 'assets/images/png/video_clip.png';
@@ -124,9 +125,9 @@ class AppIcons {
   static const String appLogoP = 'assets/images/png/app_logo.png';
   static const String analyticsP = 'assets/images/png/analytics.png';
   static const String privacyPolicyP = 'assets/images/png/privacy_policy.png';
-  // static const String homeBgP = 'assets/images/png/home-bg.jpeg';
   static const String homeBgP = 'assets/images/png/home_bg.png';
-  static const String cardP = 'assets/images/png/card.jpg';
+  static const String cardP = 'assets/images/png/card.jpeg';
+  static const String scratchCardP = 'assets/images/png/scratch.jpeg';
   static const String termsAndConditionsP =
       'assets/images/png/terms_and_conditions.png';
   static const String profilePlaceholderP =
@@ -166,6 +167,8 @@ class AppIcons {
   static const String saveShopP = 'assets/images/png/save_shop.png';
   static const String removeVideoP = 'assets/images/png/remove_video.png';
   static const String removeShopP = 'assets/images/png/remove_shop.png';
+  static const String mapmanBg = 'assets/images/png/mapman_bg.jpeg';
+  static const String mapmanBg1 = 'assets/images/png/mapman_bg1.jpeg';
 
   ///empty images
   static const String allVideoEmptyP =
@@ -191,8 +194,12 @@ class AppAnimations {
   static const String dollarCoinChest = 'assets/lottie/doller_coin_chest.json';
   static const String flexConfetti = 'assets/lottie/flex_confetti.json';
   static const String goldCoin = 'assets/lottie/gold_coin.json';
+  static const String giftBox = 'assets/lottie/gift-box.json';
+  static const String wallet = 'assets/lottie/wallet.json';
+  static const String coupon = 'assets/lottie/coupon.json';
 }
 
 class AppGifs {
   static const String uploadArrow = 'assets/gif/upload_arrow.gif';
+  static const String mapmanVideo = 'assets/gif/mapman.mp4';
 }

@@ -2,6 +2,7 @@ class Keys {
   static const String data = 'data';
   static const String phone = 'phone';
   static const String email = 'email';
+  static const String upi = 'upi';
   static const String token = 'token';
   static const String userToken = 'usertoken';
   static const String fcmToken = 'fcmtoken';

@@ -306,6 +306,33 @@ class _ShopDetailState extends State<ShopDetail> {
             );
           },
         ),
+
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: () {
+            context.pushNamed(
+              AppRoutes.payNow,
+              extra: shopDetailData?.shop?.id ?? 0,
+            );
+          },
+          backgroundColor: AppColors.primary,
+          elevation: 4,
+          extendedPadding: EdgeInsets.symmetric(horizontal: 15, vertical: 5),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+            side: const BorderSide(color: AppColors.white),
+          ),
+          icon: const Icon(
+            Icons.payment_rounded,
+            color: AppColors.white,
+            size: 20,
+          ),
+          label: BodyTextColors(
+            title: 'Pay Now',
+            fontSize: 14,
+            color: AppColors.white,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
     );
   }

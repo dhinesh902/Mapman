@@ -178,17 +178,7 @@ class _SavedVideosState extends State<SavedVideos> {
                         onTap: () {
                           context.pushNamed(AppRoutes.allOffers);
                         },
-                        child: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: AppColors.scaffoldBackground,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(
-                            Icons.local_offer_outlined,
-                            color: AppColors.darkText,
-                          ),
-                        ),
+                        child: SizedBox(),
                       ),
                     ),
                     TopPromoBanner(),

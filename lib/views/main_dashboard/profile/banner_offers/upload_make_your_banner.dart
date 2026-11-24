@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:mapman/controller/home_controller.dart';
 import 'package:mapman/utils/constants/color_constants.dart';
 import 'package:mapman/utils/constants/images.dart';
 import 'package:mapman/utils/constants/text_styles.dart';
@@ -465,70 +466,73 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
                                         }
                                       }
                                     : () async {
-                                          List<String> finalDatesToSend = [];
-                                          for (var d
-                                              in selectedDatesNotifier.value) {
-                                            String dStr = DateFormat(
-                                              'yyyy-MM-dd',
-                                            ).format(d);
-                                            finalDatesToSend.add(dStr);
-                                          }
-                                          if (finalDatesToSend.isEmpty) {
-                                            CustomToast.show(
-                                              context,
-                                              title: "Please select dates",
-                                              isError: true,
+                                        List<String> finalDatesToSend = [];
+                                        for (var d
+                                            in selectedDatesNotifier.value) {
+                                          String dStr = DateFormat(
+                                            'yyyy-MM-dd',
+                                          ).format(d);
+                                          finalDatesToSend.add(dStr);
+                                        }
+                                        if (finalDatesToSend.isEmpty) {
+                                          CustomToast.show(
+                                            context,
+                                            title: "Please select dates",
+                                            isError: true,
+                                          );
+                                          return;
+                                        }
+                                        final response = await offerController
+                                            .manageBannerImage(
+                                              banner: BannerData(
+                                                image: image,
+                                                type: widget.banner != null
+                                                    ? "update"
+                                                    : "add",
+                                                bannerType: "image",
+                                                shopId: selectedShopNotifier
+                                                    .value!
+                                                    .id,
+                                                id: widget.banner?.id ?? 0,
+                                                bannerSchedule:
+                                                    finalDatesToSend.isNotEmpty
+                                                    ? finalDatesToSend
+                                                    : null,
+                                              ),
                                             );
-                                            return;
-                                          }
-                                          final response = await offerController
-                                              .manageBannerImage(
-                                                banner: BannerData(
-                                                  image: image,
-                                                  type: widget.banner != null
-                                                      ? "update"
-                                                      : "add",
-                                                  bannerType: "image",
-                                                  shopId: selectedShopNotifier
-                                                      .value!
-                                                      .id,
-                                                  id: widget.banner?.id ?? 0,
-                                                  bannerSchedule:
-                                                      finalDatesToSend
-                                                          .isNotEmpty
-                                                      ? finalDatesToSend
-                                                      : null,
-                                                ),
-                                              );
 
-                                          if (!context.mounted) return;
+                                        if (!context.mounted) return;
 
-                                          if (response.status ==
-                                              Status.COMPLETED) {
-                                            offerController.getShopBanners(
-                                              shopId:
-                                                  selectedShopNotifier
-                                                      .value!
-                                                      .id ??
-                                                  0,
-                                            );
-                                            CustomToast.show(
-                                              context,
-                                              title: widget.banner != null
-                                                  ? "Banner updated successfully"
-                                                  : "Banner created successfully",
-                                            );
+                                        if (response.status ==
+                                            Status.COMPLETED) {
+                                          context
+                                              .read<HomeController>()
+                                              .getHome();
+                                          offerController.getShopBanners(
+                                            shopId:
+                                                selectedShopNotifier
+                                                    .value!
+                                                    .id ??
+                                                0,
+                                          );
+
+                                          CustomToast.show(
+                                            context,
+                                            title: widget.banner != null
+                                                ? "Banner updated successfully"
+                                                : "Banner created successfully",
+                                          );
+                                          Navigator.pop(context);
+                                          if (widget.banner == null) {
                                             Navigator.pop(context);
-                                            if (widget.banner == null) {
-                                              Navigator.pop(context);
-                                            }
-                                          } else {
-                                            CustomToast.show(
-                                              context,
-                                              title: response.message ?? "",
-                                              isError: true,
-                                            );
                                           }
+                                        } else {
+                                          CustomToast.show(
+                                            context,
+                                            title: response.message ?? "",
+                                            isError: true,
+                                          );
+                                        }
                                       },
                               ),
                       ],

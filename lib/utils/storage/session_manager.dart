@@ -53,6 +53,14 @@ class SessionManager {
     return _sessionStorage!.getString(Keys.email);
   }
 
+  static Future<bool> saveUpi({required String upi}) async {
+    return _sessionStorage!.setString(Keys.upi, upi);
+  }
+
+  static String? getUpi() {
+    return _sessionStorage!.getString(Keys.upi);
+  }
+
   static Future<bool> setShopId({required int shopId}) async {
     return _sessionStorage!.setInt(Keys.shopId, shopId);
   }

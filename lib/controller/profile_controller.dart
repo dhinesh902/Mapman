@@ -95,6 +95,56 @@ class ProfileController extends ChangeNotifier {
 
   ApiResponse<List<ShopDetailData>> get shopListData => _shopListData;
 
+  ApiResponse _addUpiResponse = ApiResponse.initial(Strings.noDataFound);
+
+  ApiResponse get addUpiResponse => _addUpiResponse;
+
+  Future<ApiResponse> addUpi({required String upi}) async {
+    _addUpiResponse = ApiResponse.loading(Strings.loading);
+    notifyListeners();
+    try {
+      final token = SessionManager.getToken() ?? '';
+      final response = await profileService.addUpi(
+        token: token,
+        upi: upi,
+      );
+      await SessionManager.saveUpi(upi: upi);
+      if (_profileData.data != null) {
+        _profileData.data!.upi = upi;
+      }
+      _addUpiResponse = ApiResponse.completed(
+        response[Keys.data] ?? response['message'] ?? 'UPI ID saved successfully',
+      );
+    } catch (e) {
+      _addUpiResponse = ApiResponse.error(e.toString());
+    }
+    notifyListeners();
+    return _addUpiResponse;
+  }
+
+  Future<ApiResponse<String?>> getUpi() async {
+    try {
+      final token = SessionManager.getToken() ?? '';
+      final response = await profileService.getUpi(token: token);
+      final dynamic rawData = response[Keys.data];
+      String? upiStr;
+      if (rawData is Map && rawData['upi'] != null) {
+        upiStr = rawData['upi'].toString();
+      } else if (rawData is String) {
+        upiStr = rawData;
+      }
+      if (upiStr != null && upiStr.isNotEmpty) {
+        await SessionManager.saveUpi(upi: upiStr);
+        if (_profileData.data != null) {
+          _profileData.data!.upi = upiStr;
+        }
+      }
+      return ApiResponse.completed(upiStr);
+    } catch (e) {
+      return ApiResponse.error(e.toString());
+    }
+  }
+
   int _page = 1;
   bool _isFetchingMore = false;
   bool _hasMoreData = false;
@@ -113,6 +163,7 @@ class ProfileController extends ChangeNotifier {
         _profileData = ApiResponse.completed(
           ProfileData.fromJson(response[Keys.data] as Map<String, dynamic>),
         );
+        SessionManager.saveUpi(upi: _profileData.data?.upi ?? '');
       } else {
         _profileData = ApiResponse.completed(null);
       }

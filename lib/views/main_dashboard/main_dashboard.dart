@@ -15,20 +15,22 @@ import 'package:mapman/utils/constants/color_constants.dart';
 import 'package:mapman/utils/constants/images.dart';
 import 'package:mapman/utils/constants/text_styles.dart';
 import 'package:mapman/utils/storage/session_manager.dart';
-import 'package:mapman/views/main_dashboard/home/home.dart';
-import 'package:mapman/views/main_dashboard/map/maps.dart';
 import 'package:mapman/views/main_dashboard/profile/add_shop_detail.dart';
-import 'package:mapman/views/main_dashboard/profile/profile.dart';
 import 'package:mapman/views/main_dashboard/video/components/video_Dialogue.dart';
-import 'package:mapman/views/main_dashboard/video/videos.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mapman/views/widgets/custom_dialogues.dart';
 import 'package:mapman/views/widgets/custom_snackbar.dart';
 import 'package:mapman/views/widgets/login_bottom_sheet.dart';
 import 'package:provider/provider.dart';
 
 class MainDashboard extends StatefulWidget {
-  const MainDashboard({super.key, this.isLogin = false});
+  const MainDashboard({
+    super.key,
+    required this.navigationShell,
+    this.isLogin = false,
+  });
 
+  final StatefulNavigationShell navigationShell;
   final bool isLogin;
 
   @override
@@ -37,17 +39,35 @@ class MainDashboard extends StatefulWidget {
 
 class _MainDashboardState extends State<MainDashboard> {
   late HomeController homeController;
-  final List<Widget> _pages = [Home(), Maps(), Videos(), Profile()];
 
   DateTime? _lastBackPressed;
 
   @override
   void initState() {
     homeController = context.read<HomeController>();
+    homeController.addListener(_onHomeControllerChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkForAppUpdate();
+      if (homeController.currentPage != widget.navigationShell.currentIndex) {
+        homeController.setCurrentPage = widget.navigationShell.currentIndex;
+      }
     });
     super.initState();
+  }
+
+  @override
+  void dispose() {
+    homeController.removeListener(_onHomeControllerChanged);
+    super.dispose();
+  }
+
+  void _onHomeControllerChanged() {
+    if (widget.navigationShell.currentIndex != homeController.currentPage) {
+      widget.navigationShell.goBranch(
+        homeController.currentPage,
+        initialLocation: false,
+      );
+    }
   }
 
   late ApiResponse<VersionData> _apiResponse;
@@ -279,7 +299,8 @@ class _MainDashboardState extends State<MainDashboard> {
       canPop: false,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
-        if (homeController.currentPage != 0) {
+        if (widget.navigationShell.currentIndex != 0) {
+          widget.navigationShell.goBranch(0);
           homeController.setCurrentPage = 0;
           return;
         }
@@ -302,7 +323,7 @@ class _MainDashboardState extends State<MainDashboard> {
       child: Scaffold(
         extendBody: true,
         resizeToAvoidBottomInset: false,
-        body: _pages[homeController.currentPage],
+        body: widget.navigationShell,
         floatingActionButtonLocation:
             FloatingActionButtonLocation.centerDocked,
         floatingActionButton: InkWell(
@@ -310,6 +331,10 @@ class _MainDashboardState extends State<MainDashboard> {
             homeController.setSearchCategory = 'all';
             homeController.setIsShowAddNearBy = false;
             homeController.getSearchShops(input: 'all');
+            widget.navigationShell.goBranch(
+              1,
+              initialLocation: 1 == widget.navigationShell.currentIndex,
+            );
             homeController.setCurrentPage = 1;
           },
 
@@ -371,9 +396,9 @@ class _MainDashboardState extends State<MainDashboard> {
               },
               backgroundColor: AppColors.scaffoldBackground,
               borderColor: AppColors.primaryBorder,
-              activeIndex: homeController.currentPage == 1
+              activeIndex: widget.navigationShell.currentIndex == 1
                   ? -1
-                  : homeController.currentPage,
+                  : widget.navigationShell.currentIndex,
               gapLocation: GapLocation.center,
               notchSmoothness: NotchSmoothness.softEdge,
               elevation: 0,
@@ -392,6 +417,11 @@ class _MainDashboardState extends State<MainDashboard> {
                     await LoginBottomSheet.showLoginBottomSheet(context);
                   }
                 } else {
+                  widget.navigationShell.goBranch(
+                    index,
+                    initialLocation:
+                        index == widget.navigationShell.currentIndex,
+                  );
                   homeController.setCurrentPage = index;
                 }
               },

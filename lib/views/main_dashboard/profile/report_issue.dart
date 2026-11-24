@@ -281,13 +281,13 @@ class AttachScreenshotWidget extends StatelessWidget {
                           AppIcons.gallery,
                           height: 18,
                           width: 18,
-                          colorFilter: const ColorFilter.mode(
+                          colorFilter:  ColorFilter.mode(
                             AppColors.hintColor,
                             BlendMode.srcIn,
                           ),
                         ),
                         const SizedBox(width: 10),
-                        const Expanded(
+                         Expanded(
                           child: BodyTextColors(
                             title: 'Png Or Jpeg Upto 5Mb',
                             fontSize: 16,

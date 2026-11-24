@@ -8,6 +8,7 @@ import 'package:mapman/utils/constants/color_constants.dart';
 import 'package:mapman/utils/constants/images.dart';
 import 'package:mapman/utils/constants/text_styles.dart';
 import 'package:mapman/utils/extensions/string_extensions.dart';
+import 'package:mapman/utils/storage/session_manager.dart';
 import 'package:mapman/views/main_dashboard/profile/banner_offers/make_your_offer.dart';
 import 'package:mapman/views/main_dashboard/video/videos.dart';
 import 'package:mapman/views/widgets/custom_image.dart';
@@ -21,6 +22,7 @@ import 'package:provider/provider.dart';
 import 'package:mapman/utils/constants/enums.dart';
 import 'package:mapman/views/widgets/custom_dialogues.dart';
 import 'package:mapman/utils/handlers/api_exception.dart';
+import 'package:mapman/views/widgets/add_upi_bottomsheet.dart';
 
 class BannersOffers extends StatefulWidget {
   const BannersOffers({super.key});
@@ -54,7 +56,40 @@ class _BannersOffersState extends State<BannersOffers> {
         offerController.getShopBanners(shopId: res.data!.first.id ?? 0);
         offerController.getShopOffers(shopId: res.data!.first.id ?? 0);
       }
+
+      final upi = SessionManager.getUpi();
+      if (upi == null || upi.trim().isEmpty) {
+        await profileController.getProfile();
+      }
     });
+  }
+
+  Future<void> _handleCreateNavigation(int tabIndex) async {
+    String? upi = SessionManager.getUpi();
+    if (upi == null || upi.trim().isEmpty) {
+      upi = profileController.profileData.data?.upi;
+    }
+
+    final bool hasUpi = upi != null && upi.trim().isNotEmpty;
+
+    if (hasUpi) {
+      if (tabIndex == 0) {
+        context.pushNamed(AppRoutes.makeYourOwnBanner);
+      } else {
+        context.pushNamed(AppRoutes.makeYourOffer);
+      }
+    } else {
+      final bool? added = await AddUpiBottomSheet.showAddUpiBottomSheet(
+        context: context,
+      );
+      if (added == true && mounted) {
+        if (tabIndex == 0) {
+          context.pushNamed(AppRoutes.makeYourOwnBanner);
+        } else {
+          context.pushNamed(AppRoutes.makeYourOffer);
+        }
+      }
+    }
   }
 
   @override
@@ -110,11 +145,7 @@ class _BannersOffersState extends State<BannersOffers> {
                         Spacer(),
                         OutlinedButton(
                           onPressed: () {
-                            if (value == 0) {
-                              context.pushNamed(AppRoutes.makeYourOwnBanner);
-                            } else {
-                              context.pushNamed(AppRoutes.makeYourOffer);
-                            }
+                            _handleCreateNavigation(value);
                           },
                           style: ButtonStyle(
                             side: WidgetStatePropertyAll(
@@ -348,7 +379,7 @@ class _BannersOffersState extends State<BannersOffers> {
                             child: GradientOutlineButton(
                               title: "Create New Banner",
                               onPressed: () {
-                                context.pushNamed(AppRoutes.makeYourOwnBanner);
+                                _handleCreateNavigation(0);
                               },
                             ),
                           ),
@@ -518,14 +549,8 @@ class _BannersOffersState extends State<BannersOffers> {
                             alignment: Alignment.centerRight,
                             child: GradientOutlineButton(
                               title: "Create New Offer",
-                              onPressed: () {
-                                if (value == 0) {
-                                  context.pushNamed(
-                                    AppRoutes.makeYourOwnBanner,
-                                  );
-                                } else {
-                                  context.pushNamed(AppRoutes.makeYourOffer);
-                                }
+                              onPressed: () async {
+                                await _handleCreateNavigation(1);
                               },
                             ),
                           ),

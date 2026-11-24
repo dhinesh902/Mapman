@@ -794,7 +794,7 @@ class _MapsState extends State<Maps> {
                     top:
                         (homeController.searchCategory == null ||
                             homeController.searchCategory == 'all')
-                        ? 80
+                        ? 120
                         : 10,
                     child: Column(
                       children: [
@@ -816,7 +816,6 @@ class _MapsState extends State<Maps> {
                                 await Geolocator.getCurrentPosition(
                                   desiredAccuracy: LocationAccuracy.high,
                                 );
-
                             _mapController?.animateCamera(
                               CameraUpdate.newCameraPosition(
                                 CameraPosition(
@@ -888,7 +887,7 @@ class _MapsState extends State<Maps> {
                     top: 15,
                     left: 5,
                     right: 5,
-                    child: shopAutoComplete(),
+                    child: SafeArea(child: shopAutoComplete()),
                   ),
 
                   ValueListenableBuilder<ShopSearchData?>(

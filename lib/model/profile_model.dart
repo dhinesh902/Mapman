@@ -7,6 +7,8 @@ class ProfileData {
   String? state;
   String? district;
   String? country;
+  String? upi;
+  dynamic wallet;
 
   ProfileData({
     this.id,
@@ -17,6 +19,8 @@ class ProfileData {
     this.state,
     this.district,
     this.country,
+    this.upi,
+    this.wallet,
   });
 
   ProfileData.fromJson(Map<String, dynamic> json) {
@@ -28,5 +32,7 @@ class ProfileData {
     state = json['state'];
     district = json['district'];
     country = json['country'];
+    upi = json['upi'];
+    wallet = json['wallet'];
   }
 }

@@ -72,12 +72,13 @@ class _AllOffersPageState extends State<AllOffersPage> {
                           horizontal: 16,
                           vertical: 20,
                         ),
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 15,
-                          mainAxisSpacing: 15,
-                          childAspectRatio: 0.82,
-                        ),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              crossAxisSpacing: 15,
+                              mainAxisSpacing: 15,
+                              childAspectRatio: 0.82,
+                            ),
                         itemCount: offers.length,
                         itemBuilder: (context, index) {
                           final offer = offers[index];
@@ -98,7 +99,8 @@ class _AllOffersPageState extends State<AllOffersPage> {
                             [const Color(0xFFB721FF), const Color(0xFF21D4FD)],
                             [const Color(0xFFFF416C), const Color(0xFFFF4B2B)],
                           ];
-                          final gradient = premiumGradients[index % premiumGradients.length];
+                          final gradient =
+                              premiumGradients[index % premiumGradients.length];
 
                           return GestureDetector(
                             onTap: () {
@@ -115,7 +117,8 @@ class _AllOffersPageState extends State<AllOffersPage> {
                                 showDialog(
                                   context: context,
                                   barrierDismissible: false,
-                                  builder: (_) => ScratchRewardDialog(offer: offer),
+                                  builder: (_) =>
+                                      ScratchRewardDialog(offer: offer),
                                 );
                               }
                             },
@@ -130,13 +133,6 @@ class _AllOffersPageState extends State<AllOffersPage> {
                                         end: Alignment.bottomRight,
                                       ),
                                       borderRadius: BorderRadius.circular(24),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: gradient.first.withValues(alpha: 0.35),
-                                          blurRadius: 15,
-                                          offset: const Offset(0, 8),
-                                        ),
-                                      ],
                                     ),
                                     clipBehavior: Clip.hardEdge,
                                     child: Stack(
@@ -148,34 +144,48 @@ class _AllOffersPageState extends State<AllOffersPage> {
                                           child: Icon(
                                             Icons.card_giftcard_rounded,
                                             size: 110,
-                                            color: Colors.white.withValues(alpha: 0.15),
+                                            color: Colors.white.withValues(
+                                              alpha: 0.15,
+                                            ),
                                           ),
                                         ),
                                         Padding(
                                           padding: const EdgeInsets.all(18.0),
                                           child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
                                             children: [
                                               // Top row: Status
                                               Row(
-                                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment
+                                                        .spaceBetween,
                                                 children: [
                                                   Container(
-                                                    padding: const EdgeInsets.symmetric(
-                                                      horizontal: 10,
-                                                      vertical: 6,
-                                                    ),
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 10,
+                                                          vertical: 6,
+                                                        ),
                                                     decoration: BoxDecoration(
-                                                      color: Colors.white.withValues(alpha: 0.25),
-                                                      borderRadius: BorderRadius.circular(20),
+                                                      color: Colors.white
+                                                          .withValues(
+                                                            alpha: 0.25,
+                                                          ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            20,
+                                                          ),
                                                     ),
                                                     child: const Text(
                                                       "CLAIMED",
                                                       style: TextStyle(
                                                         color: Colors.white,
                                                         fontSize: 10,
-                                                        fontWeight: FontWeight.w800,
+                                                        fontWeight:
+                                                            FontWeight.w800,
                                                         letterSpacing: 0.5,
                                                       ),
                                                     ),
@@ -187,17 +197,19 @@ class _AllOffersPageState extends State<AllOffersPage> {
                                                   ),
                                                 ],
                                               ),
-                                              
+
                                               // Bottom content: Percentage and Title
                                               Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
                                                 children: [
                                                   Text(
                                                     offer.offerPercentage ?? '',
                                                     style: const TextStyle(
                                                       color: Colors.white,
                                                       fontSize: 34,
-                                                      fontWeight: FontWeight.w900,
+                                                      fontWeight:
+                                                          FontWeight.w900,
                                                       height: 1.1,
                                                       letterSpacing: -0.5,
                                                     ),
@@ -206,13 +218,18 @@ class _AllOffersPageState extends State<AllOffersPage> {
                                                   Text(
                                                     offer.offerTitle ?? '',
                                                     style: TextStyle(
-                                                      color: Colors.white.withValues(alpha: 0.95),
+                                                      color: Colors.white
+                                                          .withValues(
+                                                            alpha: 0.95,
+                                                          ),
                                                       fontSize: 14,
-                                                      fontWeight: FontWeight.w600,
+                                                      fontWeight:
+                                                          FontWeight.w600,
                                                       height: 1.2,
                                                     ),
                                                     maxLines: 2,
-                                                    overflow: TextOverflow.ellipsis,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
                                                   ),
                                                 ],
                                               ),
@@ -227,13 +244,6 @@ class _AllOffersPageState extends State<AllOffersPage> {
                                   return Container(
                                     decoration: BoxDecoration(
                                       borderRadius: BorderRadius.circular(24),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: gradient.first.withValues(alpha: 0.35),
-                                          blurRadius: 15,
-                                          offset: const Offset(0, 8),
-                                        ),
-                                      ],
                                     ),
                                     clipBehavior: Clip.hardEdge,
                                     child: Stack(
@@ -251,7 +261,9 @@ class _AllOffersPageState extends State<AllOffersPage> {
                                               end: Alignment.bottomCenter,
                                               colors: [
                                                 Colors.transparent,
-                                                Colors.black.withValues(alpha: 0.6),
+                                                Colors.black.withValues(
+                                                  alpha: 0.6,
+                                                ),
                                               ],
                                             ),
                                           ),
@@ -439,9 +451,9 @@ class _ScratchRewardDialogState extends State<ScratchRewardDialog> {
 
     // Call offerStatusOpen when scratched
     if (widget.offer.id != null) {
-      context.read<OfferController>().offerStatusOpen(
-        offerId: widget.offer.id!,
-      );
+      // context.read<OfferController>().offerStatusOpen(
+      //   offerId: widget.offer.id!,
+      // );
     }
 
     setState(() {
@@ -473,7 +485,7 @@ class _ScratchRewardDialogState extends State<ScratchRewardDialog> {
         duration: const Duration(milliseconds: 600),
         curve: Curves.fastOutSlowIn,
         width: isExpanded ? screen.width : 200,
-        height: isExpanded ? screen.height : 260,
+        height: isExpanded ? screen.height : 500,
         decoration: BoxDecoration(
           color: AppColors.whiteText,
           borderRadius: BorderRadius.circular(isExpanded ? 0 : 28),
@@ -500,12 +512,12 @@ class _ScratchRewardDialogState extends State<ScratchRewardDialog> {
               ? RewardPageWidget(offer: widget.offer)
               : ScratchCard(
                   key: const ValueKey('scratch_card'),
-                  overlayImageAsset: "assets/images/png/card.jpg",
+                  overlayImageAsset: AppIcons.cardP,
                   animationType: ScratchAnimationType.lottie,
                   animationAsset: "assets/lottie/confetti.json",
                   progressTriggers: const [0.5],
                   autoReveal: true,
-                  threshold: 0.6,
+                  threshold: 0.7,
                   onThreshold: _onScratchCompleted,
                   child: Container(
                     alignment: Alignment.center,
@@ -521,7 +533,7 @@ class _ScratchRewardDialogState extends State<ScratchRewardDialog> {
                             shape: BoxShape.circle,
                             gradient: LinearGradient(
                               colors: [
-                                Colors.amber.shade400,
+                                GenericColors.darkAmber,
                                 GenericColors.darkAmber.withValues(alpha: .5),
                               ],
                               begin: Alignment.topLeft,
@@ -615,10 +627,7 @@ class RewardPageWidget extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    GenericColors.homeTopPrimary,
-                    AppColors.primary,
-                  ],
+                  colors: [GenericColors.homeTopPrimary, AppColors.primary],
                 ),
                 borderRadius: BorderRadius.only(
                   bottomLeft: Radius.circular(40),
@@ -664,7 +673,10 @@ class RewardPageWidget extends StatelessWidget {
               SafeArea(
                 bottom: false,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -674,7 +686,11 @@ class RewardPageWidget extends StatelessWidget {
                           shape: BoxShape.circle,
                         ),
                         child: IconButton(
-                          icon: const Icon(Icons.close_rounded, color: Colors.white, size: 22),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: Colors.white,
+                            size: 22,
+                          ),
                           onPressed: () => Navigator.pop(context),
                           splashRadius: 24,
                         ),
@@ -702,7 +718,10 @@ class RewardPageWidget extends StatelessWidget {
                     // Premium Reward Card
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 40,
+                        horizontal: 24,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(32),
@@ -720,14 +739,19 @@ class RewardPageWidget extends StatelessWidget {
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
                               gradient: const LinearGradient(
-                                colors: [GenericColors.darkYellow, GenericColors.lightOrange],
+                                colors: [
+                                  GenericColors.darkYellow,
+                                  GenericColors.lightOrange,
+                                ],
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                               ),
                               shape: BoxShape.circle,
                               boxShadow: [
                                 BoxShadow(
-                                  color: GenericColors.lightOrange.withValues(alpha: 0.3),
+                                  color: GenericColors.lightOrange.withValues(
+                                    alpha: 0.3,
+                                  ),
                                   blurRadius: 20,
                                   offset: const Offset(0, 8),
                                 ),
@@ -781,7 +805,12 @@ class RewardPageWidget extends StatelessWidget {
                     // Stylish Divider
                     Row(
                       children: [
-                        Expanded(child: Divider(color: Colors.grey.shade300, thickness: 1)),
+                        Expanded(
+                          child: Divider(
+                            color: Colors.grey.shade300,
+                            thickness: 1,
+                          ),
+                        ),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: Text(
@@ -794,7 +823,12 @@ class RewardPageWidget extends StatelessWidget {
                             ),
                           ),
                         ),
-                        Expanded(child: Divider(color: Colors.grey.shade300, thickness: 1)),
+                        Expanded(
+                          child: Divider(
+                            color: Colors.grey.shade300,
+                            thickness: 1,
+                          ),
+                        ),
                       ],
                     ),
 
@@ -812,13 +846,14 @@ class RewardPageWidget extends StatelessWidget {
                               color: Colors.black.withValues(alpha: 0.03),
                               blurRadius: 15,
                               offset: const Offset(0, 5),
-                            )
+                            ),
                           ],
                           border: Border.all(color: Colors.grey.shade100),
                         ),
                         child: Column(
                           children: offerDetails.asMap().entries.map((entry) {
-                            final bool isLast = entry.key == offerDetails.length - 1;
+                            final bool isLast =
+                                entry.key == offerDetails.length - 1;
                             return Padding(
                               padding: EdgeInsets.only(bottom: isLast ? 0 : 18),
                               child: Row(
@@ -827,7 +862,8 @@ class RewardPageWidget extends StatelessWidget {
                                   Container(
                                     padding: const EdgeInsets.all(6),
                                     decoration: BoxDecoration(
-                                      color: GenericColors.lightGreen.withValues(alpha: 0.15),
+                                      color: GenericColors.lightGreen
+                                          .withValues(alpha: 0.15),
                                       shape: BoxShape.circle,
                                     ),
                                     child: const Icon(
@@ -856,14 +892,24 @@ class RewardPageWidget extends StatelessWidget {
                       ),
 
                     // Expiry
-                    if (offer.offerExpiry != null && offer.offerExpiry!.isNotEmpty) ...[
+                    if (offer.offerExpiry != null &&
+                        offer.offerExpiry!.isNotEmpty) ...[
                       const SizedBox(height: 24),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 18,
+                        ),
                         decoration: BoxDecoration(
-                          color: GenericColors.lightOrange.withValues(alpha: 0.15),
+                          color: GenericColors.lightOrange.withValues(
+                            alpha: 0.15,
+                          ),
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: GenericColors.lightOrange.withValues(alpha: 0.3)),
+                          border: Border.all(
+                            color: GenericColors.lightOrange.withValues(
+                              alpha: 0.3,
+                            ),
+                          ),
                         ),
                         child: Row(
                           children: [

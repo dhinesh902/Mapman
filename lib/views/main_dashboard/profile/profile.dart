@@ -208,6 +208,15 @@ class _ProfileState extends State<Profile> {
                                   context.pushNamed(AppRoutes.shopList);
                                 },
                               ),
+                              SizedBox(height: 15),
+                              ProfileListTile(
+                                image: AppIcons.rupeeCoinP,
+                                title: 'Wallets',
+                                body: 'Manage your earnings and withdraw',
+                                onTap: () {
+                                  context.pushNamed(AppRoutes.wallets);
+                                },
+                              ),
                               if (shopId != 0) ...[
                                 SizedBox(height: 15),
                                 ProfileListTile(

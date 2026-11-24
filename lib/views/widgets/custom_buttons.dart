@@ -42,6 +42,7 @@ class CustomFullButton extends StatelessWidget {
     this.borderRadius = 4,
     this.isDialogue = false,
     this.color = AppColors.primary,
+    this.child,
   });
 
   final String title;
@@ -49,6 +50,7 @@ class CustomFullButton extends StatelessWidget {
   final double borderRadius;
   final bool isDialogue;
   final Color color;
+  final Widget? child;
 
   @override
   Widget build(BuildContext context) {
@@ -64,14 +66,16 @@ class CustomFullButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(borderRadius),
           color: color,
         ),
-        child: Center(
-          child: BodyTextColors(
-            title: title,
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: AppColors.whiteText,
-          ),
-        ),
+        child:
+            child ??
+            Center(
+              child: BodyTextColors(
+                title: title,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: AppColors.whiteText,
+              ),
+            ),
       ),
     );
   }

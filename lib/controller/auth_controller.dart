@@ -76,6 +76,15 @@ class AuthController extends ChangeNotifier {
     super.dispose();
   }
 
+  String _shopDeleteEmail = '';
+
+  String get shopDeleteEmail => _shopDeleteEmail;
+
+  set setShopDeleteEmail(String email) {
+    _shopDeleteEmail = email;
+    notifyListeners();
+  }
+
   /// --------------------------- API CONNECTIONS ---------------------------
 
   ApiResponse _apiResponse = ApiResponse.initial(Strings.noDataFound);

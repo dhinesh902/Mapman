@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lottie/lottie.dart';
 import 'package:mapman/controller/home_controller.dart';
 import 'package:mapman/controller/profile_controller.dart';
 import 'package:mapman/model/home_model.dart';
@@ -26,6 +27,7 @@ import 'package:mapman/views/widgets/login_bottom_sheet.dart';
 import 'package:mapman/views/widgets/skeleton_widgets.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
+import 'package:video_player/video_player.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -153,7 +155,7 @@ class _HomeState extends State<Home> {
             return Skeletonizer(
               enabled: isLoading,
               child: isLoading
-                  ? const HomeSkeleton()
+                  ? SafeArea(child: const HomeSkeleton())
                   : Container(
                       decoration: BoxDecoration(
                         image: DecorationImage(
@@ -161,486 +163,555 @@ class _HomeState extends State<Home> {
                           alignment: Alignment.bottomCenter,
                         ),
                       ),
-                      child: CustomScrollView(
-                        slivers: [
-                          SliverLayoutBuilder(
-                            builder:
-                                (
-                                  BuildContext context,
-                                  SliverConstraints constraints,
-                                ) {
-                                  final isCollapsed =
-                                      constraints.scrollOffset > 200;
+                      child: RefreshIndicator(
+                        color: AppColors.primary,
+                        onRefresh: () async {
+                          await homeController.getHome();
+                        },
+                        child: CustomScrollView(
+                          slivers: [
+                            SliverLayoutBuilder(
+                              builder: (BuildContext context, SliverConstraints constraints) {
+                                final isCollapsed =
+                                    constraints.scrollOffset > 200;
 
-                                  return SliverAppBar(
-                                    expandedHeight: 320,
-                                    automaticallyImplyLeading: false,
-                                    pinned: true,
-                                    floating: false,
-                                    backgroundColor: isCollapsed
-                                        ? Colors.blue.shade50
-                                        : Colors.transparent,
-                                    surfaceTintColor: isCollapsed
-                                        ? Colors.pink.shade50
-                                        : Colors.transparent,
-                                    elevation: 0,
-                                    titleSpacing: 0,
-                                    title: HomeTopListTile(
-                                      homeController: homeController,
-                                      name: homeData.userName ?? 'Profile Name',
-                                      profileImage: homeData.profile ?? '',
-                                    ),
-                                    flexibleSpace: FlexibleSpaceBar(
-                                      collapseMode: CollapseMode.pin,
-                                      background: Stack(
-                                        alignment: Alignment.bottomCenter,
-                                        children: [
-                                          Padding(
-                                            padding: const EdgeInsets.only(
-                                              bottom: 75,
-                                            ),
-                                            child: CarouselSlider.builder(
-                                              itemCount: topBanner.length,
-                                              itemBuilder: (context, index, realIndex) {
-                                                final banner = topBanner[index];
-                                                final imageUrl =
-                                                    banner.backgroundImage
-                                                            ?.startsWith(
-                                                              'https',
-                                                            ) ==
-                                                        true
-                                                    ? banner.backgroundImage!
-                                                    : '${ApiRoutes.baseUrl}${banner.backgroundImage ?? ''}';
+                                return SliverAppBar(
+                                  expandedHeight: 320,
+                                  automaticallyImplyLeading: false,
+                                  pinned: true,
+                                  floating: false,
+                                  backgroundColor: isCollapsed
+                                      ? Colors.blue.shade50
+                                      : Colors.transparent,
+                                  surfaceTintColor: isCollapsed
+                                      ? Colors.pink.shade50
+                                      : Colors.transparent,
+                                  elevation: 0,
+                                  titleSpacing: 0,
+                                  title: HomeTopListTile(
+                                    homeController: homeController,
+                                    name: homeData.userName ?? 'Profile Name',
+                                    profileImage: homeData.profile ?? '',
+                                  ),
+                                  flexibleSpace: FlexibleSpaceBar(
+                                    collapseMode: CollapseMode.pin,
+                                    background: Stack(
+                                      alignment: Alignment.bottomCenter,
+                                      children: [
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            bottom: 75,
+                                          ),
+                                          child: CarouselSlider.builder(
+                                            itemCount: topBanner.length,
+                                            itemBuilder: (context, index, realIndex) {
+                                              final banner = topBanner[index];
+                                              final imageUrl =
+                                                  banner.backgroundImage
+                                                          ?.startsWith(
+                                                            'https',
+                                                          ) ==
+                                                      true
+                                                  ? banner.backgroundImage!
+                                                  : '${ApiRoutes.baseUrl}${banner.backgroundImage ?? ''}';
 
-                                                return Container(
-                                                  margin:
-                                                      const EdgeInsets.symmetric(
-                                                        horizontal: 8,
-                                                        vertical: 8,
-                                                      ),
-                                                  padding: const EdgeInsets.all(
-                                                    4,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color: AppColors.whiteText,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          20,
-                                                        ),
-                                                    boxShadow: [
-                                                      BoxShadow(
-                                                        color: Colors.black12,
-                                                        blurRadius: 1,
-                                                        spreadRadius: 1,
-                                                      ),
-                                                    ],
-                                                  ),
-                                                  clipBehavior: Clip.hardEdge,
-                                                  child: ClipRRect(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          16,
-                                                        ),
-                                                    child: CustomNetworkImage(
-                                                      imageUrl: imageUrl,
-                                                      boxFit: BoxFit.cover,
+                                              return Container(
+                                                margin:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 8,
                                                     ),
-                                                  ),
-                                                );
-                                              },
-                                              options: CarouselOptions(
-                                                height: 180,
-                                                viewportFraction: 1.0,
-                                                autoPlay: true,
-                                                autoPlayInterval:
-                                                    const Duration(seconds: 5),
-                                                autoPlayAnimationDuration:
-                                                    const Duration(
-                                                      milliseconds: 800,
+                                                padding: const EdgeInsets.all(
+                                                  4,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: AppColors.whiteText,
+                                                  borderRadius:
+                                                      BorderRadius.circular(20),
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: Colors.black12,
+                                                      blurRadius: 1,
+                                                      spreadRadius: 1,
                                                     ),
-                                                enlargeCenterPage: false,
-                                                enableInfiniteScroll: true,
-                                                pageSnapping: true,
-                                                pauseAutoPlayOnTouch: true,
-                                                onPageChanged: (index, reason) {
-                                                  homeController
-                                                      .setHomeBannerCurrentIndex(
-                                                        index,
-                                                      );
-                                                },
-                                              ),
-                                            ),
-                                          ),
-                                          Positioned(
-                                            bottom: 12,
-                                            child: CustomIndicator(
-                                              currentIndex: homeController
-                                                  .homeBannerCurrentIndex,
-                                              itemCount: topBanner.length,
-                                              activeWidth: 8,
-                                              inactiveWidth: 3,
-                                              borderHeight: 3,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    bottom: PreferredSize(
-                                      preferredSize: Size(double.maxFinite, 70),
-                                      child: Container(
-                                        height: 50,
-                                        margin: const EdgeInsets.symmetric(
-                                          horizontal: 14,
-                                          vertical: 10,
-                                        ),
-                                        padding: const EdgeInsets.all(1.2),
-                                        decoration: BoxDecoration(
-                                          borderRadius: BorderRadius.circular(
-                                            30,
-                                          ),
-                                          gradient: LinearGradient(
-                                            colors: [
-                                              AppColors.primary,
-                                              AppColors.primaryBorder
-                                                  .withValues(alpha: .55),
-                                              AppColors.primary.withValues(
-                                                alpha: .25,
-                                              ),
-                                            ],
-                                            begin: Alignment.topLeft,
-                                            end: Alignment.bottomRight,
-                                          ),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: AppColors.primary
-                                                  .withValues(alpha: .12),
-                                              blurRadius: 14,
-                                              spreadRadius: 0,
-                                              offset: const Offset(0, 5),
-                                            ),
-                                          ],
-                                        ),
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            color: AppColors.whiteText,
-                                            borderRadius: BorderRadius.circular(
-                                              29,
-                                            ),
-                                          ),
-                                          child: AnimatedTextField(
-                                            animationType: Animationtype.typer,
-                                            readOnly: true,
-                                            onTap: () {
-                                              homeController
-                                                      .setFocusSearchOnMap =
-                                                  true;
-                                              homeController.setSearchCategory =
-                                                  'all';
-                                              homeController
-                                                      .setIsShowAddNearBy =
-                                                  false;
-                                              homeController.setCurrentPage = 1;
+                                                  ],
+                                                ),
+                                                clipBehavior: Clip.hardEdge,
+                                                child: ClipRRect(
+                                                  borderRadius:
+                                                      BorderRadius.circular(16),
+                                                  child: CustomNetworkImage(
+                                                    imageUrl: imageUrl,
+                                                    boxFit: BoxFit.cover,
+                                                  ),
+                                                ),
+                                              );
                                             },
-                                            decoration: InputDecoration(
-                                              filled: true,
-                                              fillColor: AppColors.whiteText,
-
-                                              contentPadding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 15,
+                                            options: CarouselOptions(
+                                              height: 180,
+                                              viewportFraction: 1.0,
+                                              autoPlay: true,
+                                              autoPlayInterval: const Duration(
+                                                seconds: 5,
+                                              ),
+                                              autoPlayAnimationDuration:
+                                                  const Duration(
+                                                    milliseconds: 800,
                                                   ),
-
-                                              prefixIcon: Padding(
-                                                padding: const EdgeInsets.only(
-                                                  left: 8,
-                                                  right: 4,
-                                                  top: 7,
-                                                  bottom: 7,
-                                                ),
-                                                child: Container(
-                                                  width: 38,
-                                                  height: 38,
-                                                  decoration: BoxDecoration(
-                                                    shape: BoxShape.circle,
-                                                    gradient: LinearGradient(
-                                                      colors: [
-                                                        GenericColors
-                                                            .lightPrimary
-                                                            .withValues(
-                                                              alpha: .18,
-                                                            ),
-                                                        GenericColors
-                                                            .lightPrimary
-                                                            .withValues(
-                                                              alpha: .08,
-                                                            ),
-                                                      ],
-                                                      begin: Alignment.topLeft,
-                                                      end:
-                                                          Alignment.bottomRight,
-                                                    ),
-                                                  ),
-                                                  child: const Icon(
-                                                    Icons.search_rounded,
-                                                    color: AppColors.primary,
-                                                    size: 20,
-                                                  ),
-                                                ),
-                                              ),
-                                              enabledBorder: OutlineInputBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(29),
-                                                borderSide: BorderSide.none,
-                                              ),
-
-                                              focusedBorder: OutlineInputBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(29),
-                                                borderSide: BorderSide.none,
-                                              ),
-
-                                              border: OutlineInputBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(29),
-                                                borderSide: BorderSide.none,
-                                              ),
+                                              enlargeCenterPage: false,
+                                              enableInfiniteScroll: true,
+                                              pageSnapping: true,
+                                              pauseAutoPlayOnTouch: true,
+                                              onPageChanged: (index, reason) {
+                                                homeController
+                                                    .setHomeBannerCurrentIndex(
+                                                      index,
+                                                    );
+                                              },
                                             ),
-
-                                            hintTextStyle: AppTextStyle(
-                                              fontSize: 13.5,
-                                              fontWeight: FontWeight.w600,
-                                              color: AppColors.darkText
-                                                  .withValues(alpha: .62),
-                                            ).textStyle,
-
-                                            hintTexts: const [
-                                              'Search restaurants',
-                                              'Search mechanic shops',
-                                              'Search grocery stores',
-                                              'Search electricians',
-                                              'Search hotels',
-                                              'Search medical shops',
-                                            ],
                                           ),
                                         ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                          ),
-                          SliverToBoxAdapter(child: const SizedBox(height: 10)),
-                          SliverToBoxAdapter(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                              ),
-                              child: Row(
-                                children: [
-                                  HeaderTextBlack(
-                                    title: 'Category',
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                  SizedBox(width: 50),
-                                  Expanded(
-                                    child: Divider(color: Color(0XFFE0E0E0)),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          SliverToBoxAdapter(child: SizedBox(height: 10)),
-                          SliverToBoxAdapter(
-                            child: GridView.builder(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 4,
-                              ),
-                              gridDelegate:
-                                  const SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: 4,
-                                    mainAxisSpacing: 15,
-                                    crossAxisSpacing: 10,
-                                    mainAxisExtent: 93,
-                                  ),
-                              itemCount: categories.length,
-                              itemBuilder: (context, index) {
-                                final category = categories[index];
-
-                                final categoryName =
-                                    category.categoryName?.toLowerCase() ?? '';
-
-                                final isFurniture = categoryName == 'furniture';
-
-                                final categoryColor = Colors
-                                    .primaries[index % Colors.primaries.length];
-
-                                return GestureDetector(
-                                  onTap: () {
-                                    homeController.setCurrentPage = 1;
-                                    homeController.setIsShowAddNearBy = true;
-                                    homeController.setSearchCategory =
-                                        categoryName;
-                                  },
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: AppColors.whiteText,
-                                      borderRadius: BorderRadius.circular(10),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: AppColors.darkGrey.withValues(
-                                            alpha: .2,
+                                        Positioned(
+                                          bottom: 12,
+                                          child: CustomIndicator(
+                                            currentIndex: homeController
+                                                .homeBannerCurrentIndex,
+                                            itemCount: topBanner.length,
+                                            activeWidth: 8,
+                                            inactiveWidth: 3,
+                                            borderHeight: 3,
                                           ),
-                                          blurRadius: 1.0,
-                                          // spreadRadius: 1.0,
-                                          offset: const Offset(0.0, 3.0),
                                         ),
                                       ],
                                     ),
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 6,
+                                  ),
+                                  bottom: PreferredSize(
+                                    preferredSize: Size(double.maxFinite, 70),
+                                    child: Container(
+                                      height: 50,
+                                      margin: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 10,
                                       ),
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          // Category Image
-                                          Container(
-                                            height: 40,
-                                            width: 40,
-                                            decoration: BoxDecoration(
-                                              color: categoryColor.withValues(
-                                                alpha: .08,
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
+                                      padding: const EdgeInsets.all(1.2),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(30),
+                                        gradient: LinearGradient(
+                                          colors: [
+                                            AppColors.primary,
+                                            AppColors.primaryBorder.withValues(
+                                              alpha: .55,
                                             ),
-                                            child: Center(
-                                              child: isLoading
-                                                  ? const SizedBox.shrink()
-                                                  : Image.network(
-                                                      '${ApiRoutes.baseUrl}${category.categoryImage ?? ''}',
-                                                      height: isFurniture
-                                                          ? 35
-                                                          : 30,
-                                                      width: isFurniture
-                                                          ? 35
-                                                          : 30,
-                                                      fit: BoxFit.contain,
-                                                      filterQuality:
-                                                          FilterQuality.high,
-                                                      errorBuilder:
-                                                          (
-                                                            context,
-                                                            error,
-                                                            stackTrace,
-                                                          ) {
-                                                            return Icon(
-                                                              Icons
-                                                                  .category_outlined,
-                                                              size: 27,
-                                                              color:
-                                                                  categoryColor,
-                                                            );
-                                                          },
-                                                    ),
+                                            AppColors.primary.withValues(
+                                              alpha: .25,
                                             ),
-                                          ),
-
-                                          const SizedBox(height: 12),
-
-                                          // Category Name
-                                          BodyTextColors(
-                                            title:
-                                                category.categoryName
-                                                    ?.capitalize() ??
-                                                '',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            textAlign: TextAlign.center,
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w500,
-                                            color: AppColors.darkText,
+                                          ],
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: AppColors.primary.withValues(
+                                              alpha: .12,
+                                            ),
+                                            blurRadius: 14,
+                                            spreadRadius: 0,
+                                            offset: const Offset(0, 5),
                                           ),
                                         ],
+                                      ),
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: AppColors.whiteText,
+                                          borderRadius: BorderRadius.circular(
+                                            29,
+                                          ),
+                                        ),
+                                        child: AnimatedTextField(
+                                          animationType: Animationtype.typer,
+                                          readOnly: true,
+                                          onTap: () {
+                                            homeController.setFocusSearchOnMap =
+                                                true;
+                                            homeController.setSearchCategory =
+                                                'all';
+                                            homeController.setIsShowAddNearBy =
+                                                false;
+                                            homeController.setCurrentPage = 1;
+                                          },
+                                          decoration: InputDecoration(
+                                            filled: true,
+                                            fillColor: AppColors.whiteText,
+
+                                            contentPadding:
+                                                const EdgeInsets.symmetric(
+                                                  horizontal: 8,
+                                                  vertical: 15,
+                                                ),
+
+                                            prefixIcon: Padding(
+                                              padding: const EdgeInsets.only(
+                                                left: 8,
+                                                right: 4,
+                                                top: 7,
+                                                bottom: 7,
+                                              ),
+                                              child: Container(
+                                                width: 38,
+                                                height: 38,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  gradient: LinearGradient(
+                                                    colors: [
+                                                      GenericColors.lightPrimary
+                                                          .withValues(
+                                                            alpha: .18,
+                                                          ),
+                                                      GenericColors.lightPrimary
+                                                          .withValues(
+                                                            alpha: .08,
+                                                          ),
+                                                    ],
+                                                    begin: Alignment.topLeft,
+                                                    end: Alignment.bottomRight,
+                                                  ),
+                                                ),
+                                                child: const Icon(
+                                                  Icons.search_rounded,
+                                                  color: AppColors.primary,
+                                                  size: 20,
+                                                ),
+                                              ),
+                                            ),
+                                            enabledBorder: OutlineInputBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(29),
+                                              borderSide: BorderSide.none,
+                                            ),
+
+                                            focusedBorder: OutlineInputBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(29),
+                                              borderSide: BorderSide.none,
+                                            ),
+
+                                            border: OutlineInputBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(29),
+                                              borderSide: BorderSide.none,
+                                            ),
+                                          ),
+
+                                          hintTextStyle: AppTextStyle(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.darkText
+                                                .withValues(alpha: .62),
+                                          ).textStyle,
+
+                                          hintTexts: const [
+                                            'Search restaurants',
+                                            'Search mechanic shops',
+                                            'Search grocery stores',
+                                            'Search electricians',
+                                            'Search hotels',
+                                            'Search medical shops',
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),
                                 );
                               },
                             ),
-                          ),
-                          SliverToBoxAdapter(child: SizedBox(height: 50)),
-                          SliverToBoxAdapter(
-                            child: Padding(
-                              padding: EdgeInsets.only(left: 10),
-                              child: HeaderTextBlack(
-                                title: 'Featured Businesses',
-                                fontSize: 18,
-                                fontWeight: FontWeight.w500,
+                            SliverToBoxAdapter(
+                              child: const SizedBox(height: 12),
+                            ),
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                                child: Row(
+                                  children: [
+                                    HomeQuickActionCard(
+                                      title: 'Cashback',
+                                      iconSize: 40,
+                                      iconPath: AppAnimations.coupon,
+                                      bgColor: Colors.deepOrange,
+                                      onTap: () {
+                                        final token = SessionManager.getToken();
+                                        if (token == null || token.isEmpty) {
+                                          LoginBottomSheet.showLoginBottomSheet(
+                                            context,
+                                          );
+                                        } else {
+                                          context.pushNamed(AppRoutes.coupons);
+                                        }
+                                      },
+                                    ),
+                                    const SizedBox(width: 20),
+                                    HomeQuickActionCard(
+                                      title: 'Wallets',
+                                      iconSize: 60,
+                                      iconPath: AppAnimations.wallet,
+                                      bgColor: Colors.indigo,
+                                      onTap: () {
+                                        final token = SessionManager.getToken();
+                                        if (token == null || token.isEmpty) {
+                                          LoginBottomSheet.showLoginBottomSheet(
+                                            context,
+                                          );
+                                        } else {
+                                          context.pushNamed(AppRoutes.wallets);
+                                        }
+                                      },
+                                    ),
+                                    const SizedBox(width: 20),
+                                    HomeQuickActionCard(
+                                      title: 'Offers',
+                                      iconSize: 60,
+                                      iconPath: AppAnimations.giftBox,
+                                      bgColor: Colors.pink,
+                                      onTap: () {
+                                        final token = SessionManager.getToken();
+                                        if (token == null || token.isEmpty) {
+                                          LoginBottomSheet.showLoginBottomSheet(
+                                            context,
+                                          );
+                                        } else {
+                                          context.pushNamed(
+                                            AppRoutes.allOffers,
+                                          );
+                                        }
+                                      },
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                          SliverToBoxAdapter(child: SizedBox(height: 6)),
-                          SliverToBoxAdapter(
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 160,
-                                  height: 2,
-                                  margin: EdgeInsets.only(left: 10),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(20),
-                                    gradient: LinearGradient(
-                                      colors: [
-                                        AppColors.primary,
-                                        AppColors.violet,
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
+                            SliverToBoxAdapter(
+                              child: const SizedBox(height: 16),
                             ),
-                          ),
-                          SliverToBoxAdapter(child: SizedBox(height: 10)),
-                          SliverToBoxAdapter(
-                            child: SizedBox(
-                              height: 290,
-                              child: ListView.builder(
-                                itemCount: homeShops.length,
-                                scrollDirection: Axis.horizontal,
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                                child: Row(
+                                  children: [
+                                    HeaderTextBlack(
+                                      title: 'Category',
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                    SizedBox(width: 50),
+                                    Expanded(
+                                      child: Divider(color: Color(0XFFE0E0E0)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            SliverToBoxAdapter(child: SizedBox(height: 10)),
+                            SliverToBoxAdapter(
+                              child: GridView.builder(
                                 shrinkWrap: true,
-                                padding: EdgeInsets.symmetric(horizontal: 10),
+                                physics: const NeverScrollableScrollPhysics(),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 4,
+                                ),
+                                gridDelegate:
+                                    const SliverGridDelegateWithFixedCrossAxisCount(
+                                      crossAxisCount: 4,
+                                      mainAxisSpacing: 15,
+                                      crossAxisSpacing: 10,
+                                      mainAxisExtent: 93,
+                                    ),
+                                itemCount: categories.length,
                                 itemBuilder: (context, index) {
-                                  return ShopCard(shop: homeShops[index]);
+                                  final category = categories[index];
+
+                                  final categoryName =
+                                      category.categoryName?.toLowerCase() ??
+                                      '';
+
+                                  final isFurniture =
+                                      categoryName == 'furniture';
+
+                                  final categoryColor =
+                                      Colors.primaries[index %
+                                          Colors.primaries.length];
+
+                                  return GestureDetector(
+                                    onTap: () {
+                                      homeController.setCurrentPage = 1;
+                                      homeController.setIsShowAddNearBy = true;
+                                      homeController.setSearchCategory =
+                                          categoryName;
+                                    },
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: AppColors.whiteText,
+                                        borderRadius: BorderRadius.circular(10),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: AppColors.darkGrey
+                                                .withValues(alpha: .2),
+                                            blurRadius: 1.0,
+                                            // spreadRadius: 1.0,
+                                            offset: const Offset(0.0, 3.0),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 6,
+                                        ),
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            // Category Image
+                                            Container(
+                                              height: 40,
+                                              width: 40,
+                                              decoration: BoxDecoration(
+                                                color: categoryColor.withValues(
+                                                  alpha: .08,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                              ),
+                                              child: Center(
+                                                child: isLoading
+                                                    ? const SizedBox.shrink()
+                                                    : Image.network(
+                                                        '${ApiRoutes.baseUrl}${category.categoryImage ?? ''}',
+                                                        height: isFurniture
+                                                            ? 35
+                                                            : 30,
+                                                        width: isFurniture
+                                                            ? 35
+                                                            : 30,
+                                                        fit: BoxFit.contain,
+                                                        filterQuality:
+                                                            FilterQuality.high,
+                                                        errorBuilder:
+                                                            (
+                                                              context,
+                                                              error,
+                                                              stackTrace,
+                                                            ) {
+                                                              return Icon(
+                                                                Icons
+                                                                    .category_outlined,
+                                                                size: 27,
+                                                                color:
+                                                                    categoryColor,
+                                                              );
+                                                            },
+                                                      ),
+                                              ),
+                                            ),
+
+                                            const SizedBox(height: 12),
+
+                                            // Category Name
+                                            BodyTextColors(
+                                              title:
+                                                  category.categoryName
+                                                      ?.capitalize() ??
+                                                  '',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              textAlign: TextAlign.center,
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w500,
+                                              color: AppColors.darkText,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  );
                                 },
                               ),
                             ),
-                          ),
-                          SliverToBoxAdapter(child: SizedBox(height: 80)),
-                          if (shopBanners.isNotEmpty) ...[
+                            SliverToBoxAdapter(child: SizedBox(height: 30)),
+                            SliverToBoxAdapter(child: VideoPlayerScreen()),
+                            SliverToBoxAdapter(child: SizedBox(height: 40)),
                             SliverToBoxAdapter(
-                              child: ShopBannersSlider(
-                                shopBanners: shopBanners,
-                                height: 180,
+                              child: Padding(
+                                padding: EdgeInsets.only(left: 10),
+                                child: HeaderTextBlack(
+                                  title: 'Featured Businesses',
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                             ),
-                            SliverToBoxAdapter(child: SizedBox(height: 40)),
-                          ],
-                          SliverToBoxAdapter(
-                            child: Container(
-                              height: 153,
-                              color: Colors.transparent,
-                              padding: EdgeInsets.symmetric(horizontal: 30),
-                              child: EndMessageSection(title: 'MAP MAN'),
+                            SliverToBoxAdapter(child: SizedBox(height: 6)),
+                            SliverToBoxAdapter(
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 160,
+                                    height: 2,
+                                    margin: EdgeInsets.only(left: 10),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(20),
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          AppColors.primary,
+                                          AppColors.violet,
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                            SliverToBoxAdapter(child: SizedBox(height: 20)),
+                            SliverToBoxAdapter(
+                              child: SizedBox(
+                                height: 290,
+                                child: ListView.builder(
+                                  itemCount: homeShops.length,
+                                  scrollDirection: Axis.horizontal,
+                                  shrinkWrap: true,
+                                  padding: EdgeInsets.symmetric(horizontal: 10),
+                                  itemBuilder: (context, index) {
+                                    return ShopCard(shop: homeShops[index]);
+                                  },
+                                ),
+                              ),
+                            ),
+                            SliverToBoxAdapter(child: SizedBox(height: 20)),
+
+                            SliverToBoxAdapter(child: SizedBox(height: 80)),
+                            if (shopBanners.isNotEmpty) ...[
+                              SliverToBoxAdapter(
+                                child: ShopBannersSlider(
+                                  shopBanners: shopBanners,
+                                  height: 195,
+                                ),
+                              ),
+                              SliverToBoxAdapter(child: SizedBox(height: 40)),
+                            ],
+                            SliverToBoxAdapter(
+                              child: Container(
+                                height: 153,
+                                margin: EdgeInsets.only(bottom: 50),
+                                color: Colors.transparent,
+                                padding: EdgeInsets.symmetric(horizontal: 30),
+                                child: EndMessageSection(title: 'MAP MAN'),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
             );
@@ -720,9 +791,12 @@ class HomeTopListTile extends StatelessWidget {
                 context.pushNamed(AppRoutes.savedVideos);
               }
             },
-            child: Image.asset(AppIcons.bookmarkP, height: 30),
+            child: Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Image.asset(AppIcons.saveShopP),
+            ),
           ),
-          SizedBox(width: 15),
+          SizedBox(width: 10),
           CircleContainer(
             onTap: () {
               final token = SessionManager.getToken();
@@ -796,6 +870,99 @@ class HomeTopListTile extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class HomeQuickActionCard extends StatelessWidget {
+  const HomeQuickActionCard({
+    super.key,
+    required this.title,
+    required this.iconPath,
+    required this.bgColor,
+    required this.iconSize,
+    required this.onTap,
+  });
+
+  final String title;
+  final String iconPath;
+  final Color bgColor;
+  final double iconSize;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final lightBg = Color.lerp(bgColor, Colors.white, 0.90)!;
+
+    return Expanded(
+      child: Container(
+        height: 90,
+        decoration: BoxDecoration(
+          color: lightBg,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: bgColor.withValues(alpha: .7)),
+          boxShadow: [
+            BoxShadow(
+              color: bgColor.withValues(alpha: 0.18),
+              blurRadius: 14,
+              offset: const Offset(5, 5),
+            ),
+            const BoxShadow(
+              color: Colors.white,
+              blurRadius: 12,
+              offset: Offset(-4, -4),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(22),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    height: 40,
+                    width: 40,
+                    decoration: BoxDecoration(
+                      color: lightBg,
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: [
+                        const BoxShadow(
+                          color: Colors.white,
+                          blurRadius: 7,
+                          offset: Offset(-3, -3),
+                        ),
+                        BoxShadow(
+                          color: bgColor.withValues(alpha: 0.20),
+                          blurRadius: 9,
+                          offset: const Offset(3, 3),
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: SizedBox(
+                        height: iconSize,
+                        width: iconSize,
+                        child: Lottie.asset(iconPath, fit: BoxFit.contain),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 9),
+                  HeaderTextBlack(
+                    title: title,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -1047,7 +1214,7 @@ class ShopCard extends StatelessWidget {
                                 title: shop.address ?? "Address not available",
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                fontSize: 11,
+                                fontSize: 10,
                                 fontWeight: FontWeight.w500,
                                 color: Colors.grey.shade600,
                               ),
@@ -1188,11 +1355,14 @@ class _ShopBannersSliderState extends State<ShopBannersSlider> {
         CarouselSlider(
           items: widget.shopBanners.map((banner) {
             final int shopId = banner.shopId ?? 0;
+            final shopNameColor = _parseColor(banner.headerColor, Colors.white);
             final headerColor = _parseColor(banner.fontColor, Colors.white);
+
             final descColor = _parseColor(
               banner.fontColor,
               Colors.white.withValues(alpha: 0.92),
             );
+
             final btnBgGradient = _parseGradient(
               banner.backgroundColor,
               AppColors.primary,
@@ -1267,7 +1437,7 @@ class _ShopBannersSliderState extends State<ShopBannersSlider> {
                                     style: GoogleFonts.spaceGrotesk(
                                       fontSize: 18,
                                       fontWeight: FontWeight.w900,
-                                      color: AppColors.whiteText,
+                                      color: shopNameColor,
                                     ),
                                   ),
                                 ],
@@ -1284,7 +1454,9 @@ class _ShopBannersSliderState extends State<ShopBannersSlider> {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.getFont(
-                                  banner.font ?? 'Roboto',
+                                  banner.font == "sans-serif"
+                                      ? 'Roboto'
+                                      : "Roboto",
                                   fontSize: 20,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: -0.3,
@@ -1292,7 +1464,7 @@ class _ShopBannersSliderState extends State<ShopBannersSlider> {
                                 ),
                               ),
                             ],
-                            SizedBox(height: 10),
+                            SizedBox(height: 7),
                             if (banner.description != null &&
                                 banner.description
                                     .toString()
@@ -1303,7 +1475,7 @@ class _ShopBannersSliderState extends State<ShopBannersSlider> {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 color: descColor,
-                                fontSize: 15.5,
+                                fontSize: 14.5,
                                 fontWeight: FontWeight.w400,
                               ),
                               const SizedBox(height: 14),
@@ -1394,6 +1566,67 @@ class _ShopBannersSliderState extends State<ShopBannersSlider> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class VideoPlayerScreen extends StatefulWidget {
+  const VideoPlayerScreen({super.key});
+
+  @override
+  State<VideoPlayerScreen> createState() => _VideoPlayerScreenState();
+}
+
+class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
+  late VideoPlayerController _controller;
+  late Future<void> _initializeVideoPlayerFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = VideoPlayerController.asset(
+      AppGifs.mapmanVideo,
+      viewType: VideoViewType.textureView,
+    );
+    _initializeVideoPlayerFuture = _controller.initialize().then((_) {
+      setState(() {});
+    });
+    _controller.play();
+    _controller.setVolume(0);
+    _controller.setLooping(true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 120,
+      width: double.maxFinite,
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(10)),
+      clipBehavior: Clip.hardEdge,
+      margin: EdgeInsets.symmetric(horizontal: 15),
+      child: FutureBuilder(
+        future: _initializeVideoPlayerFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.done) {
+            return FittedBox(
+              fit: BoxFit.cover,
+              child: SizedBox(
+                width: _controller.value.size.width,
+                height: _controller.value.size.height,
+                child: VideoPlayer(_controller),
+              ),
+            );
+          } else {
+            return CustomLoadingIndicator();
+          }
+        },
+      ),
     );
   }
 }

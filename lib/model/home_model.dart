@@ -272,6 +272,7 @@ class ShopBanners {
   String? createdAt;
   String? updatedAt;
   String? fontColor;
+  String? headerColor;
   String? backgroundColor;
 
   ShopBanners({
@@ -291,6 +292,7 @@ class ShopBanners {
     this.createdAt,
     this.updatedAt,
     this.fontColor,
+    this.headerColor,
     this.backgroundColor,
   });
 
@@ -311,6 +313,7 @@ class ShopBanners {
     createdAt = json['createdAt'];
     updatedAt = json['updatedAt'];
     fontColor = json['fontColor'];
+    headerColor = json['headerColor'];
     backgroundColor = json['backgroundColor'];
   }
 }

@@ -9,6 +9,8 @@ class AppRoutes {
   static String helpAndSupport = 'help_and_support';
   static String addShopDetail = 'add_shop_detail';
   static String paymentScreen = 'payment_screen';
+  static String payNow = 'pay_now';
+  static String viewCoupons = 'view_coupons';
   static String bannersOffers = 'banners_offers';
   static String makeYourOwnBanner = 'make_your_own_banner';
   static String bannerSchedule = 'banner_schedule';
@@ -39,4 +41,6 @@ class AppRoutes {
   static String reportIssue = 'report_issue';
   static String shopList = 'shop_list';
   static String allOffers = 'all_offers';
+  static String wallets = 'wallets';
+  static String coupons = 'coupons';
 }

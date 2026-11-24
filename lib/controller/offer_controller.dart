@@ -1,5 +1,7 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mapman/model/coupon_model.dart';
 import 'package:mapman/model/offers_model.dart';
+import 'package:mapman/model/transaction_model.dart';
 import 'package:mapman/service/offer_service.dart';
 import 'package:mapman/utils/constants/keys.dart';
 import 'package:mapman/utils/constants/strings.dart';
@@ -171,16 +173,14 @@ class OfferController extends ChangeNotifier {
     return _backgroundImageData;
   }
 
-  Future<ApiResponse> manageBannerText({
-    required Map<String, dynamic> body,
-  }) async {
+  Future<ApiResponse> manageBannerText({required BannerData banner}) async {
     _apiResponse = ApiResponse.loading(Strings.loading);
     notifyListeners();
     try {
       final token = SessionManager.getToken() ?? '';
       final response = await offerService.manageBannerText(
         token: token,
-        body: body,
+        banner: banner,
       );
       _apiResponse = ApiResponse.completed(response[Keys.data]);
     } catch (e) {
@@ -284,5 +284,203 @@ class OfferController extends ChangeNotifier {
     }
     notifyListeners();
     return _dayBannersData;
+  }
+
+  ApiResponse<List<CouponData>> _couponsData = ApiResponse.initial(
+    Strings.noDataFound,
+  );
+
+  ApiResponse<List<CouponData>> get couponsData => _couponsData;
+
+  Future<ApiResponse<List<CouponData>>> fetchAssignedCoupons() async {
+    _couponsData = ApiResponse.loading(Strings.loading);
+    notifyListeners();
+    try {
+      final token = SessionManager.getToken() ?? '';
+      final response = await offerService.fetchAssignedCoupons(token: token);
+      final list = (response[Keys.data] as List)
+          .map((e) => CouponData.fromJson(e))
+          .toList();
+      _couponsData = ApiResponse.completed(list);
+    } catch (e) {
+      _couponsData = ApiResponse.error(e.toString());
+    }
+    notifyListeners();
+    return _couponsData;
+  }
+
+  int? _copiedCouponId;
+
+  int? get copiedCouponId => _copiedCouponId;
+
+  String? _copiedCouponCode;
+
+  String? get copiedCouponCode => _copiedCouponCode;
+
+  void setCopiedCoupon({int? couponId, String? couponCode}) {
+    _copiedCouponId = couponId;
+    _copiedCouponCode = couponCode;
+    notifyListeners();
+  }
+
+  final Set<int> _scratchedCouponIds = {};
+
+  Set<int> get scratchedCouponIds => _scratchedCouponIds;
+
+  bool isCouponScratched(int? id) =>
+      id != null && _scratchedCouponIds.contains(id);
+
+  void markCouponScratched(int? id) {
+    if (id != null) {
+      _scratchedCouponIds.add(id);
+      notifyListeners();
+    }
+  }
+
+  void clearCopiedCoupon() {
+    _copiedCouponId = null;
+    _copiedCouponCode = null;
+    notifyListeners();
+  }
+
+  Future<ApiResponse> applyCoupons({
+    int? couponId,
+    required String couponCode,
+  }) async {
+    _apiResponse = ApiResponse.loading(Strings.loading);
+    notifyListeners();
+    try {
+      final token = SessionManager.getToken() ?? '';
+      final response = await offerService.applyCoupons(
+        token: token,
+        couponId: couponId,
+        couponCode: couponCode,
+      );
+      _apiResponse = ApiResponse.completed(
+        response[Keys.data] ??
+            response['message'] ??
+            'Coupon applied successfully',
+      );
+    } catch (e) {
+      _apiResponse = ApiResponse.error(e.toString());
+    }
+    notifyListeners();
+    return _apiResponse;
+  }
+
+  Future<ApiResponse> scratchCoupon({
+    required int couponId,
+    required String couponCode,
+  }) async {
+    _apiResponse = ApiResponse.loading(Strings.loading);
+    notifyListeners();
+    try {
+      final token = SessionManager.getToken() ?? '';
+      final response = await offerService.scratchCoupon(
+        token: token,
+        couponId: couponId,
+        couponCode: couponCode,
+      );
+      markCouponScratched(couponId);
+      if (_couponsData.data != null) {
+        for (var coupon in _couponsData.data!) {
+          if (coupon.couponId == couponId || coupon.id == couponId) {
+            coupon.scratchStatus = 'scratched';
+          }
+        }
+      }
+      _apiResponse = ApiResponse.completed(
+        response[Keys.data] ?? response['message'] ?? 'Coupon scratched',
+      );
+    } catch (e) {
+      _apiResponse = ApiResponse.error(e.toString());
+    }
+    notifyListeners();
+    return _apiResponse;
+  }
+
+  ApiResponse _walletBalanceResponse = ApiResponse.initial(Strings.noDataFound);
+
+  ApiResponse get walletBalanceResponse => _walletBalanceResponse;
+
+  Future<ApiResponse> getWalletBalance() async {
+    _walletBalanceResponse = ApiResponse.loading(Strings.loading);
+    notifyListeners();
+    try {
+      final token = SessionManager.getToken() ?? '';
+      final response = await offerService.getWalletBalance(token: token);
+      _walletBalanceResponse = ApiResponse.completed(
+        response[Keys.data]['wallet'],
+      );
+    } catch (e) {
+      _walletBalanceResponse = ApiResponse.error(e.toString());
+    }
+    notifyListeners();
+    return _walletBalanceResponse;
+  }
+
+  ApiResponse<List<TransactionData>> _transactionData = ApiResponse.initial(
+    Strings.noDataFound,
+  );
+
+  ApiResponse<List<TransactionData>> get transactionData => _transactionData;
+
+  Future<ApiResponse<List<TransactionData>>> getTransactionHistory() async {
+    _transactionData = ApiResponse.loading(Strings.loading);
+    notifyListeners();
+    try {
+      final token = SessionManager.getToken() ?? '';
+      final response = await offerService.getTransactionHistory(token: token);
+      final list = (response[Keys.data] as List)
+          .map((e) => TransactionData.fromJson(e))
+          .toList();
+      _transactionData = ApiResponse.completed(list);
+    } catch (e) {
+      _transactionData = ApiResponse.error(e.toString());
+    }
+    notifyListeners();
+    return _transactionData;
+  }
+
+  ApiResponse<ApplyOfferCouponData?> _applyOfferCouponData =
+      ApiResponse.initial(Strings.noDataFound);
+
+  ApiResponse<ApplyOfferCouponData?> get applyOfferCouponData =>
+      _applyOfferCouponData;
+
+  void clearApplyOfferCoupon() {
+    _applyOfferCouponData = ApiResponse.initial(Strings.noDataFound);
+    notifyListeners();
+  }
+
+  Future<ApiResponse<ApplyOfferCouponData?>> applyOfferCoupon({
+    required num amount,
+    required String offerCouponCode,
+    required String applyType,
+  }) async {
+    _applyOfferCouponData = ApiResponse.loading(Strings.loading);
+    notifyListeners();
+    try {
+      final token = SessionManager.getToken() ?? '';
+      final response = await offerService.applyOfferCoupon(
+        token: token,
+        amount: amount,
+        offerCouponCode: offerCouponCode,
+        applyType: applyType,
+      );
+      if (response[Keys.data] != null &&
+          response[Keys.data] is Map<String, dynamic>) {
+        final data = ApplyOfferCouponData.fromJson(
+          response[Keys.data] as Map<String, dynamic>,
+        );
+        _applyOfferCouponData = ApiResponse.completed(data);
+      } else {
+        _applyOfferCouponData = ApiResponse.completed(null);
+      }
+    } catch (e) {
+      _applyOfferCouponData = ApiResponse.error(e.toString());
+    }
+    notifyListeners();
+    return _applyOfferCouponData;
   }
 }

@@ -4,6 +4,9 @@ enum ServiceStatus { free, booked }
 
 enum ImageType { images, profilepic, documents ,notype}
 
+enum UpiApp { googlePay, phonePe, paytm }
+
+
 enum LoginStep {
   loginOptions,
   mobileInput,

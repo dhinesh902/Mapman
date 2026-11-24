@@ -43,7 +43,7 @@ class _MakeYourOfferState extends State<MakeYourOffer> {
     TextEditingController(),
   ];
 
-  final List<int> percentages = [5, 10, 15, 20, 25, 30, 40, 50];
+  final List<int> percentages = [5, 10, 15, 20, 25, 30, 40, 50, 65, 75, 80, 90];
 
   int? selectedPercentage;
   String? selectedExpiry;

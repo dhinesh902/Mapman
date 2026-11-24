@@ -24,6 +24,7 @@ class BannerData {
   dynamic image;
   String? headerText;
   String? fontColor;
+  String? headerColor;
   String? backgroundColor;
   String? font;
   String? description;
@@ -42,10 +43,12 @@ class BannerData {
     this.image,
     this.headerText,
     this.fontColor,
+    this.headerColor,
     this.backgroundColor,
     this.font,
     this.description,
     this.cta,
+    this.backgroundImage,
     this.category,
     this.status,
     this.bannerSchedule,
@@ -60,6 +63,7 @@ class BannerData {
     image = json['image'];
     headerText = json['headerText'];
     fontColor = json['fontColor'];
+    headerColor = json['headerColor'];
     backgroundColor = json['backgroundColor'];
     font = json['font'];
     description = json['description'];
@@ -202,6 +206,7 @@ class OffersData {
   String? createdAt;
   String? updatedAt;
   bool? isOpened;
+  String? offerCouponCode;
 
   OffersData({
     this.id,
@@ -217,6 +222,7 @@ class OffersData {
     this.createdAt,
     this.updatedAt,
     this.isOpened,
+    this.offerCouponCode,
   });
 
   OffersData.fromJson(Map<String, dynamic> json) {
@@ -237,6 +243,7 @@ class OffersData {
     createdAt = json['createdAt'];
     updatedAt = json['updatedAt'];
     isOpened = json['isOpened'];
+    offerCouponCode = json['offerCouponCode'] ?? json['couponCode'];
   }
 }
 
@@ -319,5 +326,64 @@ class Banner {
     status = json['status'];
     createdAt = json['createdAt'];
     updatedAt = json['updatedAt'];
+  }
+}
+
+class ApplyOfferCouponModel {
+  int? status;
+  ApplyOfferCouponData? data;
+
+  ApplyOfferCouponModel({this.status, this.data});
+
+  ApplyOfferCouponModel.fromJson(Map<String, dynamic> json) {
+    status = json['status'];
+    data = json['data'] != null
+        ? ApplyOfferCouponData.fromJson(json['data'])
+        : null;
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'status': status,
+      'data': data?.toJson(),
+    };
+  }
+}
+
+class ApplyOfferCouponData {
+  num? amount;
+  num? couponDiscountPercentage;
+  num? couponDiscountAmount;
+  num? totalPay;
+  num? cashbackEarn;
+  String? applyType;
+
+  ApplyOfferCouponData({
+    this.amount,
+    this.couponDiscountPercentage,
+    this.couponDiscountAmount,
+    this.totalPay,
+    this.cashbackEarn,
+    this.applyType,
+  });
+
+  ApplyOfferCouponData.fromJson(Map<String, dynamic> json) {
+    amount = json['amount'];
+    couponDiscountPercentage = json['couponDiscountPercentage'];
+    couponDiscountAmount = json['couponDiscountAmount'];
+    totalPay = json['totalPay'];
+    cashbackEarn = json['cashbackEarn'];
+    applyType = json['applyType'];
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'amount': amount,
+      'couponDiscountPercentage': couponDiscountPercentage,
+      'couponDiscountAmount': couponDiscountAmount,
+      'totalPay': totalPay,
+      'cashbackEarn': cashbackEarn,
+      'applyType': applyType,
+    };
   }
 }

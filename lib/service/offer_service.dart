@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:mapman/model/offers_model.dart';
 import 'package:mapman/routes/api_routes.dart';
 import 'package:mapman/utils/handlers/api_exception.dart';
@@ -25,7 +24,9 @@ class OfferService extends ApiRoutes {
       });
       if (banner.bannerSchedule != null) {
         for (var i = 0; i < banner.bannerSchedule!.length; i++) {
-          formData.fields.add(MapEntry('bannerSchedule', banner.bannerSchedule![i]));
+          formData.fields.add(
+            MapEntry('bannerSchedule', banner.bannerSchedule![i]),
+          );
         }
       }
       final response = await dio.post(
@@ -121,7 +122,9 @@ class OfferService extends ApiRoutes {
     }
   }
 
-  Future<Map<String, dynamic>> fetchBackgroundImageData({required String token}) async {
+  Future<Map<String, dynamic>> fetchBackgroundImageData({
+    required String token,
+  }) async {
     try {
       final response = await dio.get(
         ApiRoutes.fetchBackgroundImage,
@@ -135,14 +138,27 @@ class OfferService extends ApiRoutes {
 
   Future<Map<String, dynamic>> manageBannerText({
     required String token,
-    required Map<String, dynamic> body,
+    required BannerData banner,
   }) async {
     try {
-      debugPrint('manageBannerText BODY: $body');
       final response = await dio.post(
         ApiRoutes.manageBannerText,
         options: headerWithToken(token),
-        data: body,
+        data: {
+          "shopId": banner.shopId,
+          "bannerType": "text",
+          "type": banner.type,
+          "backgroundImage": banner.backgroundImage,
+          "headerText": banner.headerText,
+          "description": banner.description,
+          "cta": banner.cta,
+          "bannerId": banner.id,
+          "bannerSchedule": banner.bannerSchedule,
+          "font": banner.font,
+          "fontColor": banner.fontColor,
+          "headerColor": banner.headerColor,
+          "backgroundColor": banner.backgroundColor,
+        },
       );
       return response.data;
     } on DioException catch (e) {
@@ -203,6 +219,110 @@ class OfferService extends ApiRoutes {
         ApiRoutes.fetchDayBanners,
         options: headerWithToken(token),
         queryParameters: {"date": date},
+      );
+      return response.data;
+    } on DioException catch (e) {
+      throw ExceptionHandler.handleApiException(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> fetchAssignedCoupons({
+    required String token,
+  }) async {
+    try {
+      final response = await dio.get(
+        ApiRoutes.listAssignedCoupons,
+        options: headerWithToken(token),
+      );
+      return response.data;
+    } on DioException catch (e) {
+      throw ExceptionHandler.handleApiException(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> applyCoupons({
+    required String token,
+    int? couponId,
+    required String couponCode,
+  }) async {
+    try {
+      final Map<String, dynamic> data = {
+        if (couponId != null) "couponId": couponId,
+        "couponCode": couponCode,
+      };
+      final response = await dio.post(
+        ApiRoutes.applyCoupons,
+        options: headerWithToken(token),
+        data: data,
+      );
+      return response.data;
+    } on DioException catch (e) {
+      throw ExceptionHandler.handleApiException(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> scratchCoupon({
+    required String token,
+    required int couponId,
+    required String couponCode,
+  }) async {
+    try {
+      final Map<String, dynamic> data = {
+        "couponId": couponId,
+        "couponCode": couponCode,
+      };
+      final response = await dio.post(
+        ApiRoutes.scratchCoupon,
+        options: headerWithToken(token),
+        data: data,
+      );
+      return response.data;
+    } on DioException catch (e) {
+      throw ExceptionHandler.handleApiException(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> getWalletBalance({required String token}) async {
+    try {
+      final response = await dio.get(
+        ApiRoutes.walletBalance,
+        options: headerWithToken(token),
+      );
+      return response.data;
+    } on DioException catch (e) {
+      throw ExceptionHandler.handleApiException(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> getTransactionHistory({
+    required String token,
+  }) async {
+    try {
+      final response = await dio.get(
+        ApiRoutes.getTransactionHistory,
+        options: headerWithToken(token),
+      );
+      return response.data;
+    } on DioException catch (e) {
+      throw ExceptionHandler.handleApiException(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> applyOfferCoupon({
+    required String token,
+    required num amount,
+    required String offerCouponCode,
+    required String applyType,
+  }) async {
+    try {
+      final response = await dio.post(
+        ApiRoutes.applyOfferCoupon,
+        options: headerWithToken(token),
+        data: {
+          'amount': amount,
+          'offerCouponCode': offerCouponCode,
+          'applyType': applyType,
+        },
       );
       return response.data;
     } on DioException catch (e) {

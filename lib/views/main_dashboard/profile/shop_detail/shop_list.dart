@@ -10,12 +10,14 @@ import 'package:mapman/utils/constants/images.dart';
 import 'package:mapman/utils/constants/text_styles.dart';
 import 'package:mapman/utils/extensions/string_extensions.dart';
 import 'package:mapman/utils/handlers/api_exception.dart';
+import 'package:mapman/views/main_dashboard/profile/add_shop_detail.dart';
 import 'package:mapman/views/widgets/action_bar.dart';
 import 'package:mapman/views/widgets/custom_containers.dart';
 import 'package:mapman/views/widgets/custom_dialogues.dart';
 import 'package:mapman/views/widgets/custom_image.dart';
 import 'package:mapman/views/widgets/custom_safearea.dart';
 import 'package:mapman/views/widgets/custom_snackbar.dart';
+import 'package:mapman/views/widgets/delete_shop_bottomsheet.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:mapman/views/widgets/skeleton_widgets.dart';
 import 'package:provider/provider.dart';
@@ -65,7 +67,7 @@ class _ShopListScreenState extends State<ShopListScreen> {
             child: InkWell(
               borderRadius: BorderRadius.circular(24),
               onTap: () {
-                context.pushNamed(AppRoutes.registerShopDetail);
+                showAddShopDetail(context);
               },
               child: Container(
                 padding: const EdgeInsets.symmetric(
@@ -191,25 +193,6 @@ class _ProfessionalShopCardState extends State<ProfessionalShopCard> {
     }
   }
 
-  // void _handleMenuAction(String value) {
-  //   switch (value) {
-  //     case 'edit':
-  //       context.pushNamed(
-  //         AppRoutes.editShopDetail,
-  //         extra: widget.shopDetailData,
-  //       );
-  //       break;
-  //     case 'delete':
-  //       CustomDialogues().showDeleteConfirmDialog(
-  //         context,
-  //         onTap: () async {
-  //           await deleteShop(shopId: widget.shopDetailData.id ?? 0);
-  //         },
-  //       );
-  //       break;
-  //   }
-  // }
-
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -291,8 +274,13 @@ class _ProfessionalShopCardState extends State<ProfessionalShopCard> {
                       CustomDialogues().showDeleteConfirmDialog(
                         context,
                         onTap: () async {
-                          await deleteShop(
-                            shopId: widget.shopDetailData.id ?? 0,
+                          DeleteShopBottomSheet.showDeleteShopBottomSheet(
+                            context: context,
+                            onTap: () async {
+                              await deleteShop(
+                                shopId: widget.shopDetailData.id ?? 0,
+                              );
+                            },
                           );
                         },
                       );
