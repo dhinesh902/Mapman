@@ -351,9 +351,37 @@ class OfferController extends ChangeNotifier {
     notifyListeners();
     try {
       final token = SessionManager.getToken() ?? '';
+      int? resolvedCouponId = couponId ?? _copiedCouponId;
+
+      if (resolvedCouponId == null) {
+        if (_couponsData.data == null || _couponsData.data!.isEmpty) {
+          try {
+            final res = await offerService.fetchAssignedCoupons(token: token);
+            final list = (res[Keys.data] as List)
+                .map((e) => CouponData.fromJson(e))
+                .toList();
+            _couponsData = ApiResponse.completed(list);
+          } catch (_) {}
+        }
+        final list = _couponsData.data ?? [];
+        for (final c in list) {
+          if (c.couponCode?.trim().toUpperCase() ==
+              couponCode.trim().toUpperCase()) {
+            resolvedCouponId = c.couponId ?? c.id;
+            break;
+          }
+        }
+      }
+
+      if (resolvedCouponId == null) {
+        _apiResponse = ApiResponse.error('Coupon ID not found');
+        notifyListeners();
+        return _apiResponse;
+      }
+
       final response = await offerService.applyCoupons(
         token: token,
-        couponId: couponId,
+        couponId: resolvedCouponId,
         couponCode: couponCode,
       );
       _apiResponse = ApiResponse.completed(
@@ -442,6 +470,29 @@ class OfferController extends ChangeNotifier {
     return _transactionData;
   }
 
+  ApiResponse<List<OfferHistoryData>> _offerHistoryData = ApiResponse.initial(
+    Strings.noDataFound,
+  );
+
+  ApiResponse<List<OfferHistoryData>> get offerHistoryData => _offerHistoryData;
+
+  Future<ApiResponse<List<OfferHistoryData>>> getOfferCouponHistory() async {
+    _offerHistoryData = ApiResponse.loading(Strings.loading);
+    notifyListeners();
+    try {
+      final token = SessionManager.getToken() ?? '';
+      final response = await offerService.getOfferCouponHistory(token: token);
+      final list = (response[Keys.data] as List)
+          .map((e) => OfferHistoryData.fromJson(e))
+          .toList();
+      _offerHistoryData = ApiResponse.completed(list);
+    } catch (e) {
+      _offerHistoryData = ApiResponse.error(e.toString());
+    }
+    notifyListeners();
+    return _offerHistoryData;
+  }
+
   ApiResponse<ApplyOfferCouponData?> _applyOfferCouponData =
       ApiResponse.initial(Strings.noDataFound);
 
@@ -482,5 +533,81 @@ class OfferController extends ChangeNotifier {
     }
     notifyListeners();
     return _applyOfferCouponData;
+  }
+
+  ApiResponse<String?> _payNowData = ApiResponse.initial(Strings.noDataFound);
+
+  ApiResponse<String?> get payNowData => _payNowData;
+
+  ApiResponse<String?> _payViaUpiData = ApiResponse.initial(
+    Strings.noDataFound,
+  );
+
+  ApiResponse<String?> get payViaUpiData => _payViaUpiData;
+
+  void clearPayNow() {
+    _payNowData = ApiResponse.initial(Strings.noDataFound);
+    notifyListeners();
+  }
+
+  Future<ApiResponse<String?>> payNow({
+    required int shopId,
+    required num amount,
+    int? couponId,
+    required String payoutMode,
+    required String accountHolderName,
+    required String upiId,
+  }) async {
+    _payNowData = ApiResponse.loading(Strings.loading);
+    notifyListeners();
+    try {
+      final token = SessionManager.getToken() ?? '';
+      final response = await offerService.payNow(
+        token: token,
+        shopId: shopId,
+        amount: amount,
+        couponId: couponId,
+        payoutMode: payoutMode,
+        accountHolderName: accountHolderName,
+        upiId: upiId,
+      );
+      final message =
+          response[Keys.data]?.toString() ??
+          response['message']?.toString() ??
+          'Payment processed successfully';
+      _payNowData = ApiResponse.completed(message);
+    } catch (e) {
+      _payNowData = ApiResponse.error(e.toString());
+    }
+    notifyListeners();
+    return _payNowData;
+  }
+
+  void clearPayViaUpi() {
+    _payViaUpiData = ApiResponse.initial(Strings.noDataFound);
+    notifyListeners();
+  }
+
+  Future<ApiResponse<String?>> payViaUpi({
+    required OfferHistoryData offerHistoryData,
+  }) async {
+    _payViaUpiData = ApiResponse.loading(Strings.loading);
+    notifyListeners();
+    try {
+      final token = SessionManager.getToken() ?? '';
+      final response = await offerService.payViaUpi(
+        token: token,
+        offerHistoryData: offerHistoryData,
+      );
+      final message =
+          response[Keys.data]?.toString() ??
+          response['message']?.toString() ??
+          'Payment processed successfully';
+      _payViaUpiData = ApiResponse.completed(message);
+    } catch (e) {
+      _payViaUpiData = ApiResponse.error(e.toString());
+    }
+    notifyListeners();
+    return _payViaUpiData;
   }
 }

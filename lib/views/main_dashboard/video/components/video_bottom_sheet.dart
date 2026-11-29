@@ -9,6 +9,7 @@ import 'package:mapman/utils/constants/images.dart';
 import 'package:mapman/utils/constants/text_styles.dart';
 import 'package:mapman/utils/handlers/api_exception.dart';
 import 'package:mapman/views/main_dashboard/video/components/video_Dialogue.dart';
+import 'package:mapman/views/widgets/custom_buttons.dart';
 import 'package:mapman/views/widgets/custom_dialogues.dart';
 import 'package:provider/provider.dart';
 
@@ -95,39 +96,56 @@ class VideoBottomSheet {
                     title: 'Delete Video',
                     body: 'Delete this video permanently',
                     onTap: () {
-                      VideoDialogues().showVideoDeleteDialogue(
-                        context,
-                        onTap: () async {
-                          Navigator.of(context).pop();
-                          CustomDialogues.showLoadingDialogue(context);
+                      Navigator.of(bottomSheetContext).pop();
+                      Future.microtask(() {
+                        if (!context.mounted) return;
+                        VideoDialogues().showVideoDeleteDialogue(
+                          context,
+                          onTap: (dialogueContext) async {
+                            Navigator.of(dialogueContext).pop();
 
-                          final controller = context.read<VideoController>();
-
-                          final response = await controller.deleteMyVideo(
-                            videoId: videoData.id ?? 0,
-                          );
-
-                          if (!context.mounted) return;
-                          Navigator.of(context).pop();
-
-                          Future.microtask(() {
-                            if (!context.mounted) return;
-                            Navigator.of(context).pop();
-                          });
-
-                          await controller.getMyVideos();
-                          if (!context.mounted) return;
-                          if (response.status == Status.COMPLETED) {
-                            CustomDialogues().showDeleteDialog(context);
-                          } else {
-                            ExceptionHandler.handleUiException(
+                            BuildContext? loadingContext;
+                            showDialog(
                               context: context,
-                              status: response.status,
-                              message: response.message,
+                              useRootNavigator: false,
+                              barrierDismissible: false,
+                              builder: (lCtx) {
+                                loadingContext = lCtx;
+                                return const PopScope(
+                                  canPop: false,
+                                  child: Dialog(
+                                    backgroundColor: Colors.transparent,
+                                    child: ButtonProgressBar(),
+                                  ),
+                                );
+                              },
                             );
-                          }
-                        },
-                      );
+
+                            final controller = context.read<VideoController>();
+
+                            final response = await controller.deleteMyVideo(
+                              videoId: videoData.id ?? 0,
+                            );
+
+                            if (loadingContext != null &&
+                                loadingContext!.mounted) {
+                              Navigator.of(loadingContext!).pop();
+                            }
+
+                            if (response.status == Status.COMPLETED) {
+                              await controller.getMyVideos();
+                              if (!context.mounted) return;
+                              CustomDialogues().showDeleteDialog(context);
+                            } else {
+                              ExceptionHandler.handleUiException(
+                                context: context,
+                                status: response.status,
+                                message: response.message,
+                              );
+                            }
+                          },
+                        );
+                      });
                     },
                   ),
                   const SizedBox(height: 10),

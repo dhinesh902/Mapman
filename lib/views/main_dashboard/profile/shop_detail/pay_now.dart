@@ -2,12 +2,16 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapman/controller/offer_controller.dart';
+import 'package:mapman/controller/profile_controller.dart';
+import 'package:mapman/model/transaction_model.dart';
 import 'package:mapman/routes/app_routes.dart';
 import 'package:mapman/utils/constants/color_constants.dart';
 import 'package:mapman/utils/constants/enums.dart';
 import 'package:mapman/utils/constants/text_styles.dart';
+import 'package:mapman/utils/extensions/string_extensions.dart';
 import 'package:mapman/views/widgets/action_bar.dart';
 import 'package:mapman/views/widgets/custom_buttons.dart';
+import 'package:mapman/views/widgets/custom_dialogues.dart';
 import 'package:mapman/views/widgets/custom_safearea.dart';
 import 'package:mapman/views/widgets/custom_snackbar.dart';
 import 'package:mapman/views/widgets/custom_textfield.dart';
@@ -15,29 +19,61 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class PayNow extends StatefulWidget {
-  const PayNow({super.key, required this.shopId});
+  const PayNow({super.key, required this.shopId, this.shopName = ''});
 
   final int shopId;
+  final String shopName;
 
   @override
   State<PayNow> createState() => _PayNowState();
 }
 
 class _PayNowState extends State<PayNow> {
-  double _amount = 250.0;
+  late OfferController offerController;
+  double _amount = 0;
   final TextEditingController _couponController = TextEditingController();
-  final String _payeeUpiId = 'dhineshbabu@okaxis';
-  final String _payeeName = 'Salon Shop';
-  late final TextEditingController _payeeController = TextEditingController(
-    text: _payeeUpiId,
-  );
+  late TextEditingController _upiIdController;
   UpiApp _selectedUpiApp = UpiApp.googlePay;
+  int? _appliedCouponId;
+
+  @override
+  void initState() {
+    super.initState();
+    offerController = context.read<OfferController>();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _upiIdController = TextEditingController(
+        text: context.read<ProfileController>().upiResponse.data ?? '',
+      );
+      offerController.clearPayViaUpi();
+      if (offerController.allOffersData.data == null ||
+          offerController.allOffersData.data!.isEmpty) {
+        offerController.fetchAllOffers();
+      }
+      if (widget.shopId != 0) {
+        offerController.getShopOffers(shopId: widget.shopId);
+      }
+    });
+  }
 
   @override
   void dispose() {
     _couponController.dispose();
-    _payeeController.dispose();
+    _upiIdController.dispose();
     super.dispose();
+  }
+
+  int? _resolveCouponId(OfferController offerController) {
+    if (_appliedCouponId != null) return _appliedCouponId;
+    final code = _couponController.text.trim().toUpperCase();
+    if (code.isEmpty) return null;
+    final offers = offerController.allOffersData.data ?? [];
+    for (final offer in offers) {
+      if ((offer.offerCouponCode?.toUpperCase() == code) ||
+          ('OFFER${offer.id}'.toUpperCase() == code)) {
+        return offer.id;
+      }
+    }
+    return null;
   }
 
   String _getAppName(UpiApp app) {
@@ -51,6 +87,41 @@ class _PayNowState extends State<PayNow> {
     }
   }
 
+  Future<void> _handleBackAction(
+    BuildContext context,
+    bool isCouponApplied,
+  ) async {
+    if (!isCouponApplied) {
+      if (context.mounted) {
+        context.pop();
+      }
+      return;
+    }
+
+    await CustomDialogues().showRemoveOfferDialogue(
+      context,
+      onTap: () async {
+        final code = _couponController.text.trim();
+        final oc = context.read<OfferController>();
+        if (code.isNotEmpty) {
+          await oc.applyOfferCoupon(
+            amount: _amount,
+            offerCouponCode: code,
+            applyType: 'notApply',
+          );
+        }
+        oc.clearApplyOfferCoupon();
+        if (mounted) {
+          setState(() {
+            _appliedCouponId = null;
+          });
+          _couponController.clear();
+          context.pop();
+        }
+      },
+    );
+  }
+
   Future<void> launchUpiPayment({
     required UpiApp app,
     required String upiId,
@@ -58,60 +129,70 @@ class _PayNowState extends State<PayNow> {
     required String amount,
     String transactionNote = 'Payment',
   }) async {
-    // 1. Select the scheme based on the target app
-    String scheme;
+    final encodedPn = Uri.encodeComponent(payeeName);
+    final encodedTn = Uri.encodeComponent(transactionNote);
+    final numAmount = double.tryParse(amount)?.toStringAsFixed(2) ?? amount;
+
+    // 1. Build app-specific candidate URIs (deep-link and standard format)
+    final List<String> urlCandidates = [];
     switch (app) {
       case UpiApp.googlePay:
-        scheme = defaultTargetPlatform == TargetPlatform.iOS ? 'gpay' : 'tez';
+        final scheme = defaultTargetPlatform == TargetPlatform.iOS
+            ? 'gpay'
+            : 'tez';
+        urlCandidates.add(
+          '$scheme://upi/pay?pa=$upiId&pn=$encodedPn&am=$numAmount&cu=INR&tn=$encodedTn',
+        );
         break;
       case UpiApp.phonePe:
-        scheme = 'phonepe';
+        // PhonePe uses phonepe://pay?pa=...
+        urlCandidates.add(
+          'phonepe://pay?pa=$upiId&pn=$encodedPn&am=$numAmount&cu=INR&tn=$encodedTn',
+        );
+        urlCandidates.add(
+          'phonepe://upi/pay?pa=$upiId&pn=$encodedPn&am=$numAmount&cu=INR&tn=$encodedTn',
+        );
         break;
       case UpiApp.paytm:
-        scheme = 'paytmmp';
+        // Paytm uses paytmmp://pay?pa=...
+        urlCandidates.add(
+          'paytmmp://pay?pa=$upiId&pn=$encodedPn&am=$numAmount&cu=INR&tn=$encodedTn',
+        );
+        urlCandidates.add(
+          'paytmmp://upi/pay?pa=$upiId&pn=$encodedPn&am=$numAmount&cu=INR&tn=$encodedTn',
+        );
         break;
     }
 
-    // 2. Build the URI with parameters
-    final Uri upiUri = Uri(
-      scheme: scheme,
-      host: 'upi',
-      path: '/pay',
-      queryParameters: {
-        'pa': upiId, // Payee UPI ID (e.g., merchant@okicici)
-        'pn': payeeName, // Payee Name
-        'am': amount, // Amount in INR (e.g., '150.00')
-        'cu': 'INR', // Currency code
-        'tn': transactionNote, // Transaction note
-      },
+    // Generic UPI fallback
+    urlCandidates.add(
+      'upi://pay?pa=$upiId&pn=$encodedPn&am=$numAmount&cu=INR&tn=$encodedTn',
     );
 
-    // 3. Launch the external app with fallback
+    // 2. Launch the external app with fallback
     try {
-      if (await canLaunchUrl(upiUri)) {
-        await launchUrl(upiUri, mode: LaunchMode.externalApplication);
-      } else {
-        final Uri fallbackUri = Uri(
-          scheme: 'upi',
-          host: 'pay',
-          queryParameters: {
-            'pa': upiId,
-            'pn': payeeName,
-            'am': amount,
-            'cu': 'INR',
-            'tn': transactionNote,
-          },
-        );
-        if (await canLaunchUrl(fallbackUri)) {
-          await launchUrl(fallbackUri, mode: LaunchMode.externalApplication);
-        } else {
-          if (mounted) {
-            CustomToast.show(
-              context,
-              title:
-                  'Could not launch ${_getAppName(app)}. Please ensure the app is installed.',
-            );
+      bool launched = false;
+      for (final candidate in urlCandidates) {
+        final uri = Uri.parse(candidate);
+        if (await canLaunchUrl(uri)) {
+          final res = await launchUrl(
+            uri,
+            mode: LaunchMode.externalApplication,
+          );
+          if (res) {
+            launched = true;
+            break;
           }
+        }
+      }
+
+      if (!launched) {
+        if (mounted) {
+          CustomToast.show(
+            context,
+            title:
+                'Could not launch ${_getAppName(app)}. Please ensure the app is installed.',
+          );
         }
       }
     } catch (e) {
@@ -126,7 +207,7 @@ class _PayNowState extends State<PayNow> {
 
   @override
   Widget build(BuildContext context) {
-    final offerController = context.watch<OfferController>();
+    offerController = context.watch<OfferController>();
     final appliedData = offerController.applyOfferCouponData.data;
     final bool isCouponApplied =
         offerController.applyOfferCouponData.status == Status.COMPLETED &&
@@ -143,239 +224,347 @@ class _PayNowState extends State<PayNow> {
         ? (appliedData.cashbackEarn ?? 0)
         : 0;
 
-    return CustomSafeArea(
-      child: Scaffold(
-        backgroundColor: AppColors.scaffoldBackgroundDark,
-        appBar: ActionBar(title: 'Pay Now'),
-        body: ListView(
-          padding: EdgeInsets.all(10),
-          children: [
-            CustomTextField(
-              title: "Paying to",
-              controller: _payeeController,
-              hintText: "Enter upi id",
-              isReadOnly: true,
-              suffixWidget: Container(
-                width: 100,
-                margin: EdgeInsetsGeometry.symmetric(vertical: 10),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: GenericColors.darkGreen,
-                  borderRadius: BorderRadius.circular(15),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        await _handleBackAction(context, isCouponApplied);
+      },
+      child: CustomSafeArea(
+        child: Scaffold(
+          backgroundColor: AppColors.scaffoldBackgroundDark,
+          appBar: ActionBar(
+            title: 'Pay Now',
+            onTap: () async {
+              await _handleBackAction(context, isCouponApplied);
+            },
+          ),
+          body: ListView(
+            padding: EdgeInsets.all(10),
+            children: [
+              CustomTextField(
+                title: "Paying to",
+                controller: _upiIdController,
+                hintText: "Enter upi id",
+                isReadOnly: true,
+                suffixWidget: Container(
+                  width: 100,
+                  margin: EdgeInsetsGeometry.symmetric(vertical: 10),
+                  padding: EdgeInsets.symmetric(horizontal: 2),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: GenericColors.darkGreen,
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: BodyTextColors(
+                    title: widget.shopName.capitalize(),
+                    fontSize: 13,
+                    textAlign: TextAlign.center,
+                    fontWeight: FontWeight.w300,
+                    color: AppColors.white,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                child: BodyTextColors(
-                  title: "Salon Shop",
-                  fontSize: 13,
-                  fontWeight: FontWeight.w300,
-                  color: AppColors.white,
-                ),
+                inputAction: TextInputAction.none,
               ),
-              inputAction: TextInputAction.none,
-            ),
-            SizedBox(height: 20),
-            AmountSelectionCard(
-              initialAmount: _amount,
-              onAmountChanged: (val) {
-                setState(() {
-                  _amount = val;
-                });
-                if (isCouponApplied && _couponController.text.isNotEmpty) {
-                  context.read<OfferController>().applyOfferCoupon(
+              SizedBox(height: 20),
+              AmountSelectionCard(
+                initialAmount: _amount,
+                onAmountChanged: (val) {
+                  setState(() {
+                    _amount = val;
+                  });
+                  if (isCouponApplied && _couponController.text.isNotEmpty) {
+                    context.read<OfferController>().applyOfferCoupon(
+                      amount: _amount,
+                      offerCouponCode: _couponController.text.trim(),
+                      applyType: 'apply',
+                    );
+                  }
+                },
+              ),
+              SizedBox(height: 20),
+              AppliedCouponCard(
+                couponController: _couponController,
+                savedAmount: discountAmount.toDouble(),
+                isApplied: isCouponApplied,
+                isLoading:
+                    offerController.applyOfferCouponData.status ==
+                    Status.LOADING,
+                shopId: widget.shopId,
+                amount: _amount,
+                onApply: () async {
+                  final code = _couponController.text.trim();
+                  if (code.isEmpty) return;
+                  final res = await offerController.applyOfferCoupon(
                     amount: _amount,
-                    offerCouponCode: _couponController.text.trim(),
+                    offerCouponCode: code,
                     applyType: 'apply',
                   );
-                }
-              },
-            ),
-            SizedBox(height: 20),
-            AppliedCouponCard(
-              couponController: _couponController,
-              savedAmount: discountAmount.toDouble(),
-              isApplied: isCouponApplied,
-              isLoading:
-                  offerController.applyOfferCouponData.status == Status.LOADING,
-              shopId: widget.shopId,
-              amount: _amount,
-              onApply: () async {
-                final code = _couponController.text.trim();
-                if (code.isEmpty) return;
-                final res = await offerController.applyOfferCoupon(
-                  amount: _amount,
-                  offerCouponCode: code,
-                  applyType: 'apply',
-                );
-                if (!context.mounted) return;
-                if (res.status == Status.COMPLETED && res.data != null) {
-                  CustomToast.show(
-                    context,
-                    title: 'Coupon applied successfully',
+                  if (!context.mounted) return;
+                  if (res.status == Status.COMPLETED && res.data != null) {
+                    setState(() {
+                      _appliedCouponId =
+                          res.data?.couponId ??
+                          _resolveCouponId(offerController);
+                    });
+                    CustomToast.show(
+                      context,
+                      title: 'Coupon applied successfully',
+                    );
+                  } else {
+                    CustomToast.show(
+                      context,
+                      title: res.message ?? 'Failed to apply coupon',
+                    );
+                  }
+                },
+                onRemove: () async {
+                  final code = _couponController.text.trim();
+                  await offerController.applyOfferCoupon(
+                    amount: _amount,
+                    offerCouponCode: code,
+                    applyType: 'notApply',
                   );
-                } else {
-                  CustomToast.show(
-                    context,
-                    title: res.message ?? 'Failed to apply coupon',
+                  offerController.clearApplyOfferCoupon();
+                  setState(() {
+                    _appliedCouponId = null;
+                  });
+                  _couponController.clear();
+                },
+                onViewCouponsTapped: () async {
+                  if (_amount == 0) {
+                    CustomToast.show(
+                      context,
+                      title: "Please enter amount",
+                      isError: true,
+                    );
+                    return;
+                  }
+                  final selectedCode = await context.pushNamed(
+                    AppRoutes.viewCoupons,
+                    extra: {'shopId': widget.shopId, 'amount': _amount},
                   );
-                }
-              },
-              onRemove: () async {
-                final code = _couponController.text.trim();
-                await offerController.applyOfferCoupon(
-                  amount: _amount,
-                  offerCouponCode: code,
-                  applyType: 'notApply',
-                );
-                offerController.clearApplyOfferCoupon();
-                _couponController.clear();
-              },
-              onViewCouponsTapped: () async {
-                final selectedCode = await context.pushNamed(
-                  AppRoutes.viewCoupons,
-                  extra: {'shopId': widget.shopId, 'amount': _amount},
-                );
-                if (selectedCode != null &&
-                    selectedCode is String &&
-                    selectedCode.isNotEmpty) {
-                  _couponController.text = selectedCode;
-                }
-              },
-            ),
-            SizedBox(height: 20),
-            Container(
-              padding: EdgeInsets.all(15),
-              decoration: BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadiusGeometry.circular(15),
+                  if (selectedCode != null &&
+                      selectedCode is String &&
+                      selectedCode.isNotEmpty) {
+                    _couponController.text = selectedCode;
+                    setState(() {
+                      _appliedCouponId = _resolveCouponId(
+                        context.read<OfferController>(),
+                      );
+                    });
+                  }
+                },
               ),
-              child: Column(
-                children: [
-                  _AmountDisplayRow(
-                    title: 'Amount',
-                    value: '₹${_amount.toStringAsFixed(0)}',
-                  ),
-                  SizedBox(height: 10),
-                  _AmountDisplayRow(
-                    title: 'Coupon discount',
-                    value: isCouponApplied
-                        ? '- ₹${discountAmount.toStringAsFixed(0)}'
-                        : '-',
-                  ),
-                  SizedBox(height: 10),
-                  Divider(color: GenericColors.borderGrey),
-                  Row(
-                    children: [
-                      HeaderTextBlack(
-                        title: 'Total payable',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      Spacer(),
-                      HeaderTextBlack(
-                        title: '₹${totalPay.toStringAsFixed(0)}',
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ],
-                  ),
-                  if (cashbackEarn > 0) ...[
+              SizedBox(height: 20),
+              Container(
+                padding: EdgeInsets.all(15),
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  borderRadius: BorderRadiusGeometry.circular(15),
+                ),
+                child: Column(
+                  children: [
+                    _AmountDisplayRow(
+                      title: 'Amount',
+                      value: '₹${_amount.toStringAsFixed(0)}',
+                    ),
                     SizedBox(height: 10),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.green.shade50,
-                        borderRadius: BorderRadiusGeometry.circular(10),
-                      ),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 15,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: BodyTextColors(
-                              title: 'Cashback you will earn',
+                    _AmountDisplayRow(
+                      title: 'Coupon discount',
+                      value: isCouponApplied
+                          ? '- ₹${discountAmount.toStringAsFixed(0)}'
+                          : '-',
+                    ),
+                    SizedBox(height: 10),
+                    Divider(color: GenericColors.borderGrey),
+                    Row(
+                      children: [
+                        HeaderTextBlack(
+                          title: 'Total payable',
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        Spacer(),
+                        HeaderTextBlack(
+                          title: '₹${totalPay.toStringAsFixed(0)}',
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ],
+                    ),
+                    if (cashbackEarn > 0) ...[
+                      SizedBox(height: 10),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.green.shade50,
+                          borderRadius: BorderRadiusGeometry.circular(10),
+                        ),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 15,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: BodyTextColors(
+                                title: 'Cashback you will earn',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w400,
+                                color: GenericColors.darkGreen,
+                              ),
+                            ),
+                            BodyTextColors(
+                              title: '+ ₹${cashbackEarn.toStringAsFixed(2)}',
                               fontSize: 14,
                               fontWeight: FontWeight.w400,
                               color: GenericColors.darkGreen,
                             ),
-                          ),
-                          BodyTextColors(
-                            title: '+ ₹${cashbackEarn.toStringAsFixed(2)}',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w400,
-                            color: GenericColors.darkGreen,
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            SizedBox(height: 20),
-            BodyTextHint(
-              title: 'Pay using',
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
-            SizedBox(height: 20),
-            _PaymentCard(
-              titleHeader: 'G',
-              title: 'Google Pay',
-              color: AppColors.primary,
-              isSelected: _selectedUpiApp == UpiApp.googlePay,
-              onTap: () {
-                setState(() {
-                  _selectedUpiApp = UpiApp.googlePay;
-                });
-              },
-            ),
-            SizedBox(height: 15),
-            _PaymentCard(
-              titleHeader: 'P',
-              title: 'PhonePe',
-              color: AppColors.violet,
-              isSelected: _selectedUpiApp == UpiApp.phonePe,
-              onTap: () {
-                setState(() {
-                  _selectedUpiApp = UpiApp.phonePe;
-                });
-              },
-            ),
-            SizedBox(height: 15),
-            _PaymentCard(
-              titleHeader: 'P',
-              title: 'Paytm',
-              color: GenericColors.darkGreen,
-              isSelected: _selectedUpiApp == UpiApp.paytm,
-              onTap: () {
-                setState(() {
-                  _selectedUpiApp = UpiApp.paytm;
-                });
-              },
-            ),
-            SizedBox(height: 15),
-            CustomFullButton(
-              title: 'Pay ₹${totalPay.toStringAsFixed(0)}',
-              onTap: () async {
-                await launchUpiPayment(
-                  app: _selectedUpiApp,
-                  upiId: _payeeUpiId,
-                  payeeName: _payeeName,
-                  amount: totalPay.toStringAsFixed(2),
-                );
-              },
-              isDialogue: true,
-            ),
-            SizedBox(height: 15),
-            BodyTextHint(
-              title:
-                  'You will be redirected to your selected UPI app to complete the payment.',
-              fontSize: 12,
-              textAlign: TextAlign.center,
-              fontWeight: FontWeight.w400,
-            ),
-            SizedBox(height: 10),
-          ],
+              SizedBox(height: 20),
+              BodyTextHint(
+                title: 'Pay using',
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+              SizedBox(height: 20),
+              _PaymentCard(
+                titleHeader: 'G',
+                title: 'Google Pay',
+                color: AppColors.primary,
+                isSelected: _selectedUpiApp == UpiApp.googlePay,
+                onTap: () {
+                  setState(() {
+                    _selectedUpiApp = UpiApp.googlePay;
+                  });
+                },
+              ),
+              SizedBox(height: 15),
+              _PaymentCard(
+                titleHeader: 'P',
+                title: 'PhonePe',
+                color: AppColors.violet,
+                isSelected: _selectedUpiApp == UpiApp.phonePe,
+                onTap: () {
+                  setState(() {
+                    _selectedUpiApp = UpiApp.phonePe;
+                  });
+                },
+              ),
+              SizedBox(height: 15),
+              _PaymentCard(
+                titleHeader: 'P',
+                title: 'Paytm',
+                color: GenericColors.darkGreen,
+                isSelected: _selectedUpiApp == UpiApp.paytm,
+                onTap: () {
+                  setState(() {
+                    _selectedUpiApp = UpiApp.paytm;
+                  });
+                },
+              ),
+              SizedBox(height: 25),
+              CustomFullButton(
+                title: 'Pay ₹${totalPay.toStringAsFixed(0)}',
+                onTap:
+                    (offerController.payViaUpiData.status == Status.LOADING ||
+                        offerController.payNowData.status == Status.LOADING)
+                    ? () {}
+                    : () async {
+                        if (_amount <= 0 || totalPay <= 0) {
+                          CustomToast.show(
+                            context,
+                            title: 'Please enter a valid amount',
+                            isError: true,
+                          );
+                          return;
+                        }
+
+                        if (!isCouponApplied) {
+                          CustomToast.show(
+                            context,
+                            title: 'Please apply a coupon to proceed',
+                            isError: true,
+                          );
+                          return;
+                        }
+
+                        final payeeUpi = _upiIdController.text.trim().isNotEmpty
+                            ? _upiIdController.text.trim()
+                            : "";
+                        final payeeName = widget.shopName.isNotEmpty
+                            ? widget.shopName
+                            : '';
+                        final appliedCode = _couponController.text;
+
+                        final res = await offerController.payViaUpi(
+                          offerHistoryData: OfferHistoryData(
+                            shopId: widget.shopId,
+                            shopName: widget.shopName,
+                            amount: _amount,
+                            couponDiscount: discountAmount,
+                            totalPay: totalPay,
+                            offerCouponCode: appliedCode,
+                            paymentMethod: _getAppName(_selectedUpiApp),
+                          ),
+                        );
+
+                        if (!context.mounted) return;
+
+                        if (res.status == Status.COMPLETED) {
+                          if (res.data != null && res.data!.isNotEmpty) {
+                            CustomToast.show(context, title: res.data!);
+                            await offerController.applyOfferCoupon(
+                              amount: _amount,
+                              offerCouponCode: appliedCode,
+                              applyType: 'notApply',
+                            );
+                            _couponController.clear();
+                          }
+                          await launchUpiPayment(
+                            app: _selectedUpiApp,
+                            upiId: payeeUpi,
+                            payeeName: payeeName,
+                            amount: totalPay.toStringAsFixed(2),
+                          );
+                        } else {
+                          CustomToast.show(context, title: res.message ?? '');
+                        }
+                      },
+                isDialogue: true,
+                child:
+                    (offerController.payViaUpiData.status == Status.LOADING ||
+                        offerController.payNowData.status == Status.LOADING)
+                    ? Center(
+                        child: const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        ),
+                      )
+                    : null,
+              ),
+              SizedBox(height: 15),
+              BodyTextHint(
+                title:
+                    'You will be redirected to your selected UPI app to complete the payment.',
+                fontSize: 12,
+                textAlign: TextAlign.center,
+                fontWeight: FontWeight.w400,
+              ),
+              SizedBox(height: 10),
+            ],
+          ),
         ),
       ),
     );
@@ -384,7 +573,6 @@ class _PayNowState extends State<PayNow> {
 
 class _PaymentCard extends StatelessWidget {
   const _PaymentCard({
-    super.key,
     required this.titleHeader,
     required this.title,
     required this.color,
@@ -473,9 +661,7 @@ class _AmountSelectionCardState extends State<AmountSelectionCard> {
   void initState() {
     super.initState();
 
-    _amountController = TextEditingController(
-      text: widget.initialAmount.toStringAsFixed(0),
-    );
+    _amountController = TextEditingController();
   }
 
   @override
@@ -511,8 +697,8 @@ class _AmountSelectionCardState extends State<AmountSelectionCard> {
             controller: _amountController,
             keyboardType: TextInputType.number,
             onChanged: (val) {
-              final parsed = double.tryParse(val);
-              if (parsed != null && widget.onAmountChanged != null) {
+              final parsed = double.tryParse(val) ?? 0.0;
+              if (widget.onAmountChanged != null) {
                 widget.onAmountChanged!(parsed);
               }
             },

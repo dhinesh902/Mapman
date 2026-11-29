@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mapman/routes/app_routes.dart';
 import 'package:mapman/utils/constants/images.dart';
 import 'package:mapman/views/widgets/custom_buttons.dart';
+import 'package:mapman/views/widgets/custom_safearea.dart';
 import 'package:mapman/views/widgets/custom_snackbar.dart';
 import 'package:provider/provider.dart';
 import 'package:mapman/controller/offer_controller.dart';
@@ -32,10 +33,11 @@ class _AllOffersPageState extends State<AllOffersPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.scaffoldBackgroundDark,
-      body: SafeArea(
-        child: Column(
+    return CustomSafeArea(
+      color: AppColors.scaffoldBackgroundDark,
+      child: Scaffold(
+        backgroundColor: AppColors.scaffoldBackgroundDark,
+        body: Column(
           children: [
             const ActionBar(title: 'All Offers'),
             Flexible(
@@ -451,9 +453,9 @@ class _ScratchRewardDialogState extends State<ScratchRewardDialog> {
 
     // Call offerStatusOpen when scratched
     if (widget.offer.id != null) {
-      // context.read<OfferController>().offerStatusOpen(
-      //   offerId: widget.offer.id!,
-      // );
+      context.read<OfferController>().offerStatusOpen(
+        offerId: widget.offer.id!,
+      );
     }
 
     setState(() {

@@ -85,6 +85,24 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
+  String _shopDeletePhone = '';
+
+  String get shopDeletePhone => _shopDeletePhone;
+
+  set setShopDeletePhone(String phone) {
+    _shopDeletePhone = phone;
+    notifyListeners();
+  }
+
+  bool _isDeleteViaMobile = false;
+
+  bool get isDeleteViaMobile => _isDeleteViaMobile;
+
+  set setIsDeleteViaMobile(bool value) {
+    _isDeleteViaMobile = value;
+    notifyListeners();
+  }
+
   /// --------------------------- API CONNECTIONS ---------------------------
 
   ApiResponse _apiResponse = ApiResponse.initial(Strings.noDataFound);

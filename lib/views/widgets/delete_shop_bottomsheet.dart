@@ -9,6 +9,9 @@ import 'package:mapman/utils/constants/enums.dart';
 import 'package:mapman/utils/constants/images.dart';
 import 'package:mapman/utils/constants/text_styles.dart';
 import 'package:mapman/utils/handlers/api_exception.dart';
+import 'package:mapman/utils/handlers/api_response.dart';
+import 'package:mapman/utils/storage/session_manager.dart';
+import 'package:mapman/views/auth_screens/login.dart';
 import 'package:mapman/views/widgets/custom_buttons.dart';
 import 'package:mapman/views/widgets/custom_snackbar.dart';
 import 'package:mapman/views/widgets/custom_textfield.dart';
@@ -100,7 +103,7 @@ class _DeleteShopBottomSheetContentState
               ),
             ),
             SizedBox(
-              height: 350,
+              height: 430,
               child: PageView(
                 controller: _pageController,
                 physics: const NeverScrollableScrollPhysics(),
@@ -132,23 +135,59 @@ class MailBottom extends StatefulWidget {
 class _MailBottomState extends State<MailBottom> {
   late AuthController authController;
 
-  final FocusNode _focusNode = FocusNode();
+  final FocusNode _emailFocusNode = FocusNode();
+  final FocusNode _mobileFocusNode = FocusNode();
 
   late TextEditingController emailController;
+  late TextEditingController mobileController;
   final formKey = GlobalKey<FormState>();
+
+  bool _isMobile = true;
 
   @override
   void initState() {
     authController = context.read<AuthController>();
     emailController = TextEditingController();
+    mobileController = TextEditingController();
+
+    final savedMobile = SessionManager.getMobile();
+    if (savedMobile != null && savedMobile.isNotEmpty) {
+      mobileController.text = savedMobile;
+    }
+    final savedEmail = SessionManager.getEmail();
+    if (savedEmail != null && savedEmail.isNotEmpty) {
+      emailController.text = savedEmail;
+    }
+
     super.initState();
   }
 
   @override
   void dispose() {
     emailController.dispose();
-    _focusNode.dispose();
+    mobileController.dispose();
+    _emailFocusNode.dispose();
+    _mobileFocusNode.dispose();
     super.dispose();
+  }
+
+  Future<void> sendMobileOTP() async {
+    final response = await authController.sendOTP(
+      phoneNumber: '91${mobileController.text.trim()}',
+    );
+    if (!mounted) return;
+    if (response.status == Status.COMPLETED) {
+      CustomToast.show(context, title: '${response.data}');
+      authController.setShopDeletePhone = mobileController.text.trim();
+      authController.setIsDeleteViaMobile = true;
+      widget.onOtpSent();
+    } else {
+      ExceptionHandler.handleUiException(
+        context: context,
+        status: response.status,
+        message: response.message,
+      );
+    }
   }
 
   Future<void> sendMailOTP() async {
@@ -159,6 +198,7 @@ class _MailBottomState extends State<MailBottom> {
     if (response.status == Status.COMPLETED) {
       CustomToast.show(context, title: '${response.data}');
       authController.setShopDeleteEmail = emailController.text.trim();
+      authController.setIsDeleteViaMobile = false;
       widget.onOtpSent();
     } else {
       ExceptionHandler.handleUiException(
@@ -248,22 +288,119 @@ class _MailBottomState extends State<MailBottom> {
                   ],
                 ),
               ),
-              const SizedBox(height: 10),
-              CustomTextField(
-                controller: emailController,
-                inputType: TextInputType.emailAddress,
-                title: 'Email',
-                hintText: 'Enter your registered email address',
-                inputAction: TextInputAction.done,
-                focusNode: _focusNode,
-                validator: (value) {
-                  if (value!.isEmpty) {
-                    return "Please enter email id";
-                  }
-                  return null;
-                },
+              const SizedBox(height: 15),
+              // Segment toggle between Mobile and Email
+              Container(
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0XFFEFF3FD),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                padding: const EdgeInsets.all(4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () {
+                          if (!_isMobile) {
+                            setState(() {
+                              _isMobile = true;
+                            });
+                          }
+                        },
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: _isMobile
+                                ? AppColors.primary
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            'Mobile Number',
+                            style: GoogleFonts.outfit(
+                              fontSize: 13,
+                              fontWeight: _isMobile
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                              color: _isMobile
+                                  ? Colors.white
+                                  : AppColors.darkText,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () {
+                          if (_isMobile) {
+                            setState(() {
+                              _isMobile = false;
+                            });
+                          }
+                        },
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: !_isMobile
+                                ? AppColors.primary
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            'Email',
+                            style: GoogleFonts.outfit(
+                              fontSize: 13,
+                              fontWeight: !_isMobile
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                              color: !_isMobile
+                                  ? Colors.white
+                                  : AppColors.darkText,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 50),
+              const SizedBox(height: 15),
+              if (_isMobile)
+                CustomMobileNumberTextField(
+                  controller: mobileController,
+                  textInputType: TextInputType.phone,
+                  maxLength: 10,
+                  focusNode: _mobileFocusNode,
+                  autofillHints: const [AutofillHints.telephoneNumber],
+                  prefixWidget: SvgPicture.asset(AppIcons.mobile),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return "Please enter mobile number";
+                    }
+                    if (value.length != 10) {
+                      return "Please enter 10 digit mobile number";
+                    }
+                    return null;
+                  },
+                )
+              else
+                CustomTextField(
+                  controller: emailController,
+                  inputType: TextInputType.emailAddress,
+                  title: 'Email',
+                  hintText: 'Enter your registered email address',
+                  inputAction: TextInputAction.done,
+                  focusNode: _emailFocusNode,
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return "Please enter email id";
+                    }
+                    return null;
+                  },
+                ),
+              const SizedBox(height: 35),
               Center(
                 child: authController.apiResponse.status == Status.LOADING
                     ? const ButtonProgressBar(isLogin: true)
@@ -271,7 +408,11 @@ class _MailBottomState extends State<MailBottom> {
                         title: 'Get OTP',
                         onTap: () async {
                           if (formKey.currentState!.validate()) {
-                            await sendMailOTP();
+                            if (_isMobile) {
+                              await sendMobileOTP();
+                            } else {
+                              await sendMailOTP();
+                            }
                           }
                         },
                       ),
@@ -360,13 +501,20 @@ class _MailOTPScreenState extends State<MailOTPScreen> {
       return;
     }
 
-    final response = await authController.verifyEmailOtp(
-      email: authController.shopDeleteEmail,
-      otp: int.parse(otpText),
-    );
+    final ApiResponse response;
+    if (authController.isDeleteViaMobile) {
+      response = await authController.verifyOTP(
+        phoneNumber: '91${authController.shopDeletePhone}',
+        otp: int.parse(otpText),
+      );
+    } else {
+      response = await authController.verifyEmailOtp(
+        email: authController.shopDeleteEmail,
+        otp: int.parse(otpText),
+      );
+    }
 
     if (!mounted) return;
-    widget.onTap();
     if (response.status != Status.COMPLETED) {
       ExceptionHandler.handleUiException(
         context: context,
@@ -375,6 +523,8 @@ class _MailOTPScreenState extends State<MailOTPScreen> {
       );
       return;
     }
+    Navigator.of(context).pop();
+    widget.onTap();
   }
 
   @override
@@ -471,9 +621,17 @@ class _MailOTPScreenState extends State<MailOTPScreen> {
                 InkWell(
                   onTap: _remainingTime == 0
                       ? () async {
-                          final response = await authController.sendMailOTP(
-                            email: authController.shopDeleteEmail,
-                          );
+                          final ApiResponse response;
+                          if (authController.isDeleteViaMobile) {
+                            response = await authController.sendOTP(
+                              phoneNumber:
+                                  '91${authController.shopDeletePhone}',
+                            );
+                          } else {
+                            response = await authController.sendMailOTP(
+                              email: authController.shopDeleteEmail,
+                            );
+                          }
                           if (!context.mounted) return;
                           if (response.status == Status.COMPLETED) {
                             CustomToast.show(

@@ -161,58 +161,37 @@ class _ShopAnalyticsState extends State<ShopAnalytics> {
                             } else {
                               return ListView(
                                 children: [
-                                  ListView.builder(
+                                  GridView.builder(
                                     itemCount: videos.length,
-                                    physics: NeverScrollableScrollPhysics(),
+                                    physics:
+                                        const NeverScrollableScrollPhysics(),
                                     shrinkWrap: true,
-                                    padding: EdgeInsets.only(bottom: 20),
+                                    padding: const EdgeInsets.fromLTRB(
+                                      10,
+                                      0,
+                                      10,
+                                      20,
+                                    ),
+                                    gridDelegate:
+                                        const SliverGridDelegateWithFixedCrossAxisCount(
+                                      crossAxisCount: 2,
+                                      crossAxisSpacing: 10,
+                                      mainAxisSpacing: 10,
+                                      childAspectRatio: 0.75,
+                                    ),
                                     itemBuilder: (context, index) {
-                                      return Container(
-                                        height: 174,
-                                        width: double.maxFinite,
-                                        clipBehavior: Clip.antiAlias,
-                                        decoration: BoxDecoration(
-                                          borderRadius: BorderRadius.circular(
-                                            6,
-                                          ),
-                                        ),
-                                        margin: EdgeInsets.fromLTRB(
-                                          10,
-                                          0,
-                                          10,
-                                          10,
-                                        ),
-                                        child: Stack(
-                                          children: [
-                                            InkWell(
-                                              onTap: () {
-                                                context.pushNamed(
-                                                  AppRoutes.singleVideoScreen,
-                                                  extra: {
-                                                    Keys.videosData: videos,
-                                                    Keys.isMyVideos: true,
-                                                    Keys.initialIndex: index,
-                                                  },
-                                                );
-                                              },
-                                              child: MyVideoContainer(
-                                                thumbnail:
-
-                                                    videos[index].thumbnail ?? '',
-                                                isViews: false,
-                                              ),
-                                            ),
-                                            Positioned(
-                                              bottom: 0,
-                                              left: 0,
-                                              right: 0,
-                                              child: VideoTitleBlurContainer(
-                                                isViews: true,
-                                                videosData: videos[index],
-                                              ),
-                                            ),
-                                          ],
-                                        ),
+                                      return AnalyticsVideoCard(
+                                        video: videos[index],
+                                        onTap: () {
+                                          context.pushNamed(
+                                            AppRoutes.singleVideoScreen,
+                                            extra: {
+                                              Keys.videosData: videos,
+                                              Keys.isMyVideos: true,
+                                              Keys.initialIndex: index,
+                                            },
+                                          );
+                                        },
                                       );
                                     },
                                   ),
@@ -295,3 +274,46 @@ class AnalyticsTopContainer extends StatelessWidget {
     );
   }
 }
+
+class AnalyticsVideoCard extends StatelessWidget {
+  const AnalyticsVideoCard({
+    super.key,
+    required this.video,
+    required this.onTap,
+  });
+
+  final VideosData video;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            MyVideoContainer(
+              thumbnail: video.thumbnail ?? '',
+              isViews: false,
+            ),
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: VideoTitleBlurContainer(
+                isViews: true,
+                videosData: video,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+

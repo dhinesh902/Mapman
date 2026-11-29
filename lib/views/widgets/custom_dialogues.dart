@@ -84,7 +84,7 @@ class CustomDialogues {
             ),
             actions: [
               CupertinoDialogAction(
-                onPressed: () => Navigator.pop(context),
+                onPressed: () => Navigator.pop(ctx),
                 child: BodyTextColors(
                   title: "Not Now",
                   fontSize: 14,
@@ -171,7 +171,7 @@ class CustomDialogues {
                       child: CustomOutlineButton(
                         title: 'Not Now',
                         onTap: () {
-                          Navigator.pop(context);
+                          Navigator.pop(ctx);
                         },
                       ),
                     ),
@@ -539,17 +539,18 @@ class CustomDialogues {
     BuildContext context, {
     String body = 'Video Permanently deleted by you',
   }) {
-    final navigator = Navigator.of(context, rootNavigator: true);
+    BuildContext? dialogContext;
     Future.delayed(const Duration(milliseconds: 1550), () {
-      if (navigator.canPop()) {
-        navigator.pop();
+      if (dialogContext != null && dialogContext!.mounted) {
+        Navigator.of(dialogContext!).pop();
       }
     });
     if (Platform.isIOS) {
       return showCupertinoDialog(
         context: context,
         barrierDismissible: false,
-        builder: (context) {
+        builder: (ctx) {
+          dialogContext = ctx;
           return CupertinoAlertDialog(
             content: Column(
               children: [
@@ -580,7 +581,8 @@ class CustomDialogues {
     return showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) {
+      builder: (ctx) {
+        dialogContext = ctx;
         return Dialog(
           insetPadding: const EdgeInsets.symmetric(horizontal: 20),
           shape: RoundedRectangleBorder(
@@ -862,6 +864,149 @@ class CustomDialogues {
                       Expanded(
                         child: CustomFullButton(
                           title: 'Save Changes',
+                          isDialogue: true,
+                          onTap: () async {
+                            Navigator.pop(context);
+                            onTap();
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    }
+  }
+
+  Future<dynamic> showRemoveOfferDialogue(
+    BuildContext context, {
+    required VoidCallback onTap,
+  }) async {
+    if (Platform.isIOS) {
+      return showCupertinoDialog(
+        context: context,
+        builder: (context) {
+          return CupertinoAlertDialog(
+            title: Column(
+              children: [
+                Image.asset(
+                  AppIcons.updateChangeP,
+                  fit: BoxFit.cover,
+                  height: 80,
+                  width: 80,
+                ),
+                const SizedBox(height: 10),
+                HeaderTextBlack(
+                  title: 'Remove Applied Offer?',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                ),
+              ],
+            ),
+            content: Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Center(
+                child: BodyTextHint(
+                  title:
+                      'Are you sure you want to remove the applied offer before going back?',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w300,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+            actions: [
+              CupertinoDialogAction(
+                isDefaultAction: true,
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+                child: BodyTextHint(
+                  title: 'Cancel',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              CupertinoDialogAction(
+                isDestructiveAction: true,
+                onPressed: () async {
+                  Navigator.pop(context);
+                  onTap();
+                },
+                child: BodyTextColors(
+                  title: 'Remove',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: GenericColors.darkRed,
+                ),
+              ),
+            ],
+          );
+        },
+      );
+    } else {
+      return showDialog(
+        context: context,
+        builder: (context) {
+          return Dialog(
+            insetPadding: const EdgeInsets.symmetric(horizontal: 20),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Container(
+              width: double.maxFinite,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: AppColors.scaffoldBackground,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Center(
+                    child: Image.asset(
+                      AppIcons.updateChangeP,
+                      height: 110,
+                      width: 110,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+                  HeaderTextBlack(
+                    title: 'Remove Applied Offer?',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  BodyTextHint(
+                    title:
+                        'Are you sure you want to remove the applied offer and return to the previous page?',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w300,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: CustomOutlineButton(
+                          title: 'Cancel',
+                          onTap: () {
+                            Navigator.pop(context);
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: CustomFullButton(
+                          title: 'Remove',
+                          color: GenericColors.darkRed,
                           isDialogue: true,
                           onTap: () async {
                             Navigator.pop(context);

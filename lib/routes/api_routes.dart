@@ -118,7 +118,9 @@ abstract class ApiRoutes {
   static const String scratchCoupon = '/shop/scratchCoupon';
   static const String walletBalance = '/shop/walletBalance';
   static const String payNow = '/shop/payNow';
+  static const String payViaUpi = '/shop/payViaUpi';
   static const String getTransactionHistory = '/shop/transactionHistory';
+  static const String offerCouponHistory = '/shop/offerCouponHistory';
   static const String addUpi = '/shop/addUpi';
   static const String fetchUpi = '/shop/fetchUpi';
   static const String applyOfferCoupon = '/shop/applyOfferCoupon';

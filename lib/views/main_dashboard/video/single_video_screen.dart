@@ -596,7 +596,7 @@ class _SingleVideoScreenState extends State<SingleVideoScreen>
                               if (isVertical) {
                                 return SizedBox.expand(
                                   child: FittedBox(
-                                    fit: BoxFit.contain,
+                                    fit: BoxFit.cover,
                                     child: SizedBox(
                                       width: videoWidth,
                                       height: videoHeight,
@@ -623,7 +623,7 @@ class _SingleVideoScreenState extends State<SingleVideoScreen>
                               if (isVertical) {
                                 return SizedBox.expand(
                                   child: FittedBox(
-                                    fit: BoxFit.contain,
+                                    fit: BoxFit.cover,
                                     child: SizedBox(
                                       width: videoWidth,
                                       height: videoHeight,
@@ -675,26 +675,26 @@ class _SingleVideoScreenState extends State<SingleVideoScreen>
                                     imageUrl: videoThumbnail.startsWith('http')
                                         ? videoThumbnail
                                         : '${ApiRoutes.baseUrl}$videoThumbnail',
-                                    fit: BoxFit.contain,
+                                    fit: isVertical ? BoxFit.cover : BoxFit.contain,
                                     placeholder: (_, __) =>
                                         cachedThumbnail != null
                                         ? Image.memory(
                                             cachedThumbnail,
-                                            fit: BoxFit.contain,
+                                            fit: isVertical ? BoxFit.cover : BoxFit.contain,
                                           )
                                         : const SizedBox.shrink(),
                                     errorWidget: (_, __, ___) =>
                                         cachedThumbnail != null
                                         ? Image.memory(
                                             cachedThumbnail,
-                                            fit: BoxFit.contain,
+                                            fit: isVertical ? BoxFit.cover : BoxFit.contain,
                                           )
                                         : const SizedBox.shrink(),
                                   )
                                 else if (cachedThumbnail != null)
                                   Image.memory(
                                     cachedThumbnail,
-                                    fit: BoxFit.contain,
+                                    fit: isVertical ? BoxFit.cover : BoxFit.contain,
                                   ),
                               ],
                             ),

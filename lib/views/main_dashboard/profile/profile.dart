@@ -217,6 +217,17 @@ class _ProfileState extends State<Profile> {
                                   context.pushNamed(AppRoutes.wallets);
                                 },
                               ),
+                              SizedBox(height: 15),
+                              ProfileListTile(
+                                image: AppIcons.rupeeCoinP,
+                                title: 'Transaction History',
+                                body: 'View your transaction & payout history',
+                                onTap: () {
+                                  context.pushNamed(
+                                    AppRoutes.transactionHistory,
+                                  );
+                                },
+                              ),
                               if (shopId != 0) ...[
                                 SizedBox(height: 15),
                                 ProfileListTile(

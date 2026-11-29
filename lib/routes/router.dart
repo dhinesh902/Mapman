@@ -52,6 +52,7 @@ import 'package:mapman/views/main_dashboard/video/single_video_screen.dart';
 import 'package:mapman/views/main_dashboard/video/upload_video.dart';
 import 'package:mapman/views/main_dashboard/home/all_offers.dart';
 import 'package:mapman/views/main_dashboard/home/coupons.dart';
+import 'package:mapman/views/main_dashboard/profile/transaction_history.dart';
 import 'package:mapman/views/main_dashboard/profile/wallets.dart';
 
 class AppRouter {
@@ -257,8 +258,10 @@ class AppRouter {
                 path: 'pay_now',
                 name: AppRoutes.payNow,
                 builder: (context, state) {
-                  final shopId = state.extra as int;
-                  return PayNow(shopId: shopId);
+                  final map = state.extra as Map<String, dynamic>;
+                  int shopId = map["shopId"] as int;
+                  String shopName = map["shopName"] as String;
+                  return PayNow(shopId: shopId, shopName: shopName);
                 },
                 routes: [
                   GoRoute(
@@ -296,6 +299,14 @@ class AppRouter {
         name: AppRoutes.wallets,
         builder: (context, state) {
           return WalletsPage();
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: '/main_dashboard/transaction_history',
+        name: AppRoutes.transactionHistory,
+        builder: (context, state) {
+          return const TransactionHistoryPage();
         },
       ),
       GoRoute(

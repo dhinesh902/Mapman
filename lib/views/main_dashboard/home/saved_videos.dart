@@ -651,6 +651,7 @@ class SavedShopCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: Themes.searchFieldDecoration(borderRadius: 6),
+      margin: EdgeInsets.only(bottom: 10),
       padding: EdgeInsets.all(10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -720,10 +721,13 @@ class SavedShopCard extends StatelessWidget {
                 SizedBox(height: 10),
                 Row(
                   children: [
-                    HeaderTextBlack(
-                      title: shopDetailData.category?.capitalize() ?? '',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w400,
+                    Flexible(
+                      child: HeaderTextBlack(
+                        title: shopDetailData.category?.capitalize() ?? '',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     SizedBox(width: 5),
                     Icon(Icons.circle, size: 5, color: AppColors.lightGreyHint),

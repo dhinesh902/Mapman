@@ -255,11 +255,15 @@ class ProfileService extends ApiRoutes {
     }
   }
 
-  Future<Map<String, dynamic>> getUpi({required String token}) async {
+  Future<Map<String, dynamic>> getUpi({
+    required String token,
+    required int shopId,
+  }) async {
     try {
       final response = await dio.get(
         ApiRoutes.fetchUpi,
         options: headerWithToken(token),
+        data: {"shopId": shopId},
       );
       return response.data;
     } on DioException catch (e) {

@@ -208,6 +208,7 @@ class _EditProfileState extends State<EditProfile> {
         );
       },
       child: CustomSafeArea(
+        color: AppColors.scaffoldBackgroundDark,
         child: Scaffold(
           backgroundColor: AppColors.scaffoldBackgroundDark,
           appBar: ActionBar(

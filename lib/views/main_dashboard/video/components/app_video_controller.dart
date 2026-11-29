@@ -56,8 +56,8 @@ class AppVideoController {
         const BetterPlayerConfiguration(
           autoPlay: false,
           looping: true,
-          fit: BoxFit.contain,
-          expandToFill: false,
+          fit: BoxFit.cover,
+          expandToFill: true,
           aspectRatio: 9 / 16,
           handleLifecycle: false,
           autoDispose: false,

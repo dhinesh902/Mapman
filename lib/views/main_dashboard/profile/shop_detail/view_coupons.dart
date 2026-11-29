@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:mapman/controller/offer_controller.dart';
 import 'package:mapman/model/offers_model.dart';
 import 'package:mapman/utils/constants/color_constants.dart';
@@ -23,6 +24,7 @@ class _ViewCouponsState extends State<ViewCoupons> {
   final TextEditingController _promoController = TextEditingController();
 
   String? _appliedPromo;
+  String? _applyingCode;
 
   num get currentAmount => widget.amount ?? 1000;
 
@@ -49,35 +51,43 @@ class _ViewCouponsState extends State<ViewCoupons> {
   }
 
   Future<void> _applyOfferCoupon(String code) async {
-    final offerController = context.read<OfferController>();
-    final res = await offerController.applyOfferCoupon(
-      amount: currentAmount,
-      offerCouponCode: code,
-      applyType: 'apply',
-    );
-
-    if (!mounted) return;
-
-    if (res.status == Status.COMPLETED && res.data != null) {
-      setState(() {
-        _appliedPromo = code;
-        _promoController.text = code;
-      });
-      CustomToast.show(
-        context,
-        title:
-            'Coupon applied! You saved ₹${res.data?.couponDiscountAmount?.toStringAsFixed(0) ?? '0'}',
+    setState(() {
+      _applyingCode = code;
+    });
+    try {
+      final offerController = context.read<OfferController>();
+      final res = await offerController.applyOfferCoupon(
+        amount: currentAmount,
+        offerCouponCode: code,
+        applyType: 'apply',
       );
-      Future.delayed(const Duration(milliseconds: 300), () {
-        if (mounted) {
-          Navigator.of(context).pop(code);
-        }
-      });
-    } else {
-      CustomToast.show(
-        context,
-        title: res.message ?? 'Failed to apply coupon',
-      );
+
+      if (!mounted) return;
+
+      if (res.status == Status.COMPLETED && res.data != null) {
+        setState(() {
+          _appliedPromo = code;
+          _promoController.text = code;
+        });
+        CustomToast.show(
+          context,
+          title:
+              'Coupon applied! You saved ₹${res.data?.couponDiscountAmount?.toStringAsFixed(0) ?? '0'}',
+        );
+        Future.delayed(const Duration(milliseconds: 300), () {
+          if (mounted) {
+            Navigator.of(context).pop(code);
+          }
+        });
+      } else {
+        CustomToast.show(context, title: res.message ?? '', isError: true);
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _applyingCode = null;
+        });
+      }
     }
   }
 
@@ -150,7 +160,30 @@ class _ViewCouponsState extends State<ViewCoupons> {
                       child: CustomFullButton(
                         isDialogue: true,
                         title: 'APPLY',
+                        child:
+                            (_applyingCode != null &&
+                                _applyingCode == _promoController.text.trim())
+                            ? const Center(
+                                child: SizedBox(
+                                  height: 18,
+                                  width: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              )
+                            : null,
                         onTap: () {
+                          if (_promoController.text.isEmpty) {
+                            CustomToast.show(
+                              context,
+                              title: "Please enter promo code",
+                              isError: true,
+                            );
+                            return;
+                          }
+                          if (_applyingCode != null) return;
                           final text = _promoController.text.trim();
                           if (text.isNotEmpty) {
                             _applyOfferCoupon(text);
@@ -254,12 +287,15 @@ class _ViewCouponsState extends State<ViewCoupons> {
                             offersData[index],
                             index,
                           );
+                          final isThisApplying = _applyingCode == promo.code;
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 15),
                             child: PromoOfferCard(
                               offer: promo,
                               isApplied: _appliedPromo == promo.code,
+                              isApplying: isThisApplying,
                               onApply: () {
+                                if (_applyingCode != null) return;
                                 if (_appliedPromo == promo.code) {
                                   _removeOfferCoupon(promo.code);
                                 } else {
@@ -303,6 +339,7 @@ class PromoOffer {
   final bool isBestOffer;
   final bool isLocked;
   final int? unlockAmount;
+  final bool? offerCouponApplied;
 
   const PromoOffer({
     required this.code,
@@ -312,6 +349,7 @@ class PromoOffer {
     required this.description,
     required this.color,
     required this.secondaryColor,
+    this.offerCouponApplied = false,
     this.isBestOffer = false,
     this.isLocked = false,
     this.unlockAmount,
@@ -346,8 +384,8 @@ class PromoOffer {
 
     final code =
         (data.offerCouponCode != null && data.offerCouponCode!.isNotEmpty)
-            ? data.offerCouponCode!
-            : 'OFFER${data.id ?? (index + 1)}';
+        ? data.offerCouponCode!
+        : 'OFFER${data.id ?? (index + 1)}';
 
     return PromoOffer(
       code: code,
@@ -359,6 +397,7 @@ class PromoOffer {
       secondaryColor: colors[1],
       isBestOffer: index == 0,
       isLocked: false,
+      offerCouponApplied: data.offerCouponApplied ?? false,
     );
   }
 }
@@ -366,6 +405,7 @@ class PromoOffer {
 class PromoOfferCard extends StatelessWidget {
   final PromoOffer offer;
   final bool isApplied;
+  final bool isApplying;
   final VoidCallback onApply;
 
   const PromoOfferCard({
@@ -373,44 +413,65 @@ class PromoOfferCard extends StatelessWidget {
     required this.offer,
     required this.onApply,
     this.isApplied = false,
+    this.isApplying = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final bool isDisabled = offer.offerCouponApplied == true;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final leftWidth = constraints.maxWidth * 0.34;
-        return Container(
-          height: 150,
-          decoration: BoxDecoration(
-            color: offer.isLocked ? const Color(0xFFF8FAFC) : Colors.white,
-            borderRadius: BorderRadius.circular(15),
-            border: Border.all(color: const Color(0xFFE5EAF1)),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(17),
-            child: Row(
-              children: [
-                SizedBox(width: leftWidth, child: _buildDiscountSection()),
-                Expanded(
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 11, 11, 10),
-                        child: _BuildOfferDetails(
-                          offer: offer,
-                          onApply: onApply,
-                          isApplied: isApplied,
-                        ),
-                      ),
-
-                      Positioned(left: -8, top: -8, child: _ticketCutout()),
-                      Positioned(left: -8, bottom: -8, child: _ticketCutout()),
-                    ],
+        return Opacity(
+          opacity: isDisabled ? 0.6 : 1.0,
+          child: Container(
+            height: 150,
+            decoration: BoxDecoration(
+              color: (offer.isLocked || isDisabled)
+                  ? const Color(0xFFF8FAFC)
+                  : Colors.white,
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(
+                color: isDisabled
+                    ? const Color(0xFFCBD5E1)
+                    : const Color(0xFFE5EAF1),
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(17),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: leftWidth,
+                    child: _buildDiscountSection(isDisabled: isDisabled),
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 11, 11, 10),
+                          child: _BuildOfferDetails(
+                            offer: offer,
+                            onApply: onApply,
+                            isApplied: isApplied,
+                            isApplying: isApplying,
+                            isDisabled: isDisabled,
+                          ),
+                        ),
+
+                        Positioned(left: -8, top: -8, child: _ticketCutout()),
+                        Positioned(
+                          left: -8,
+                          bottom: -8,
+                          child: _ticketCutout(),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -430,7 +491,8 @@ class PromoOfferCard extends StatelessWidget {
     );
   }
 
-  Widget _buildDiscountSection() {
+  Widget _buildDiscountSection({bool isDisabled = false}) {
+    final isInactive = offer.isLocked || isDisabled;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -439,7 +501,7 @@ class PromoOfferCard extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: offer.isLocked
+              colors: isInactive
                   ? [const Color(0xFFD9E1EB), const Color(0xFFCBD5E1)]
                   : [offer.color, offer.secondaryColor],
             ),
@@ -449,12 +511,12 @@ class PromoOfferCard extends StatelessWidget {
         Positioned(
           top: -16,
           left: -13,
-          child: _CircleContainer(size: 55, isLocked: offer.isLocked),
+          child: _CircleContainer(size: 55, isLocked: isInactive),
         ),
         Positioned(
           bottom: -20,
           right: -18,
-          child: _CircleContainer(size: 55, isLocked: offer.isLocked),
+          child: _CircleContainer(size: 55, isLocked: isInactive),
         ),
 
         Center(
@@ -463,14 +525,14 @@ class PromoOfferCard extends StatelessWidget {
             children: [
               BodyTextColors(
                 title: offer.discount,
-                color: offer.isLocked ? AppColors.darkGrey : AppColors.white,
+                color: isInactive ? AppColors.darkGrey : AppColors.white,
                 fontSize: 24,
                 fontWeight: FontWeight.w800,
               ),
               const SizedBox(height: 3),
               BodyTextColors(
                 title: offer.discountLabel,
-                color: AppColors.white,
+                color: isInactive ? AppColors.darkGrey : AppColors.white,
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.7,
@@ -504,14 +566,20 @@ class _BuildOfferDetails extends StatelessWidget {
     required this.offer,
     required this.onApply,
     required this.isApplied,
+    this.isApplying = false,
+    this.isDisabled = false,
   });
 
   final PromoOffer offer;
   final VoidCallback onApply;
   final bool isApplied;
+  final bool isApplying;
+  final bool isDisabled;
 
   @override
   Widget build(BuildContext context) {
+    final isInactive = offer.isLocked || isDisabled;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -520,34 +588,23 @@ class _BuildOfferDetails extends StatelessWidget {
             Flexible(
               child: DashedCodeTag(
                 code: offer.code,
-                color: offer.isLocked ? AppColors.darkGrey : offer.color,
-                isLocked: offer.isLocked,
+                color: isInactive ? AppColors.darkGrey : offer.color,
+                isLocked: isInactive,
               ),
             ),
-            if (offer.isBestOffer) ...[
-              const SizedBox(width: 5),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
-                decoration: BoxDecoration(
-                  color: AppColors.couponAmber.withValues(alpha: .1),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.couponAmber),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.star, size: 10, color: AppColors.couponAmber),
-                    SizedBox(width: 3),
-                    BodyTextColors(
-                      title: 'Best offer',
-                      fontSize: 8,
-                      color: AppColors.couponAmber,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+            IconButton(
+              icon: const Icon(Icons.copy, size: 20, color: Colors.grey),
+              tooltip: 'Copy',
+              onPressed: offer.offerCouponApplied == true
+                  ? null
+                  : () {
+                      Clipboard.setData(ClipboardData(text: offer.code));
+                      CustomToast.show(
+                        context,
+                        title: "Offer Code copied successfully",
+                      );
+                    },
+            ),
           ],
         ),
 
@@ -571,13 +628,29 @@ class _BuildOfferDetails extends StatelessWidget {
           height: 30,
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: isApplied ? null : onApply,
+            onPressed: isApplying
+                ? null
+                : (isApplied
+                      ? null
+                      : (isDisabled
+                            ? () {
+                                Clipboard.setData(
+                                  ClipboardData(text: offer.code),
+                                );
+                                CustomToast.show(
+                                  context,
+                                  title: "Offer Code copied successfully",
+                                );
+                              }
+                            : onApply)),
             style: ElevatedButton.styleFrom(
-              backgroundColor: isApplied
+              backgroundColor: (isApplied || isDisabled)
                   ? AppColors.scaffoldBackgroundDark
                   : offer.color,
               disabledBackgroundColor: AppColors.scaffoldBackgroundDark,
-              foregroundColor: AppColors.white,
+              foregroundColor: (isApplied || isDisabled)
+                  ? AppColors.darkGrey
+                  : AppColors.white,
               disabledForegroundColor: AppColors.bgGrey,
               elevation: 0,
               padding: EdgeInsets.zero,
@@ -585,12 +658,27 @@ class _BuildOfferDetails extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
             ),
-            child: BodyTextColors(
-              title: isApplied ? 'Applied ✓' : 'Apply',
-              fontSize: 11,
-              color: isApplied ? AppColors.darkGrey : AppColors.white,
-              fontWeight: FontWeight.w600,
-            ),
+            child: isApplying
+                ? const Center(
+                    child: SizedBox(
+                      height: 14,
+                      width: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    ),
+                  )
+                : BodyTextColors(
+                    title: isApplied
+                        ? 'Applied ✓'
+                        : (isDisabled ? 'Copied' : 'Apply'),
+                    fontSize: 11,
+                    color: (isApplied || isDisabled)
+                        ? AppColors.darkGrey
+                        : AppColors.white,
+                    fontWeight: FontWeight.w600,
+                  ),
           ),
         ),
       ],

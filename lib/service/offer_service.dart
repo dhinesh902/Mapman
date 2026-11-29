@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:mapman/model/offers_model.dart';
+import 'package:mapman/model/transaction_model.dart';
 import 'package:mapman/routes/api_routes.dart';
 import 'package:mapman/utils/handlers/api_exception.dart';
 
@@ -242,12 +243,12 @@ class OfferService extends ApiRoutes {
 
   Future<Map<String, dynamic>> applyCoupons({
     required String token,
-    int? couponId,
+    required int couponId,
     required String couponCode,
   }) async {
     try {
       final Map<String, dynamic> data = {
-        if (couponId != null) "couponId": couponId,
+        "couponId": couponId,
         "couponCode": couponCode,
       };
       final response = await dio.post(
@@ -308,6 +309,20 @@ class OfferService extends ApiRoutes {
     }
   }
 
+  Future<Map<String, dynamic>> getOfferCouponHistory({
+    required String token,
+  }) async {
+    try {
+      final response = await dio.get(
+        ApiRoutes.offerCouponHistory,
+        options: headerWithToken(token),
+      );
+      return response.data;
+    } on DioException catch (e) {
+      throw ExceptionHandler.handleApiException(e);
+    }
+  }
+
   Future<Map<String, dynamic>> applyOfferCoupon({
     required String token,
     required num amount,
@@ -323,6 +338,60 @@ class OfferService extends ApiRoutes {
           'offerCouponCode': offerCouponCode,
           'applyType': applyType,
         },
+      );
+      return response.data;
+    } on DioException catch (e) {
+      throw ExceptionHandler.handleApiException(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> payNow({
+    required String token,
+    required int shopId,
+    required num amount,
+    int? couponId,
+    required String payoutMode,
+    required String accountHolderName,
+    required String upiId,
+  }) async {
+    try {
+      final Map<String, dynamic> data = {
+        'shopId': shopId,
+        'amount': amount,
+        if (couponId != null) 'couponId': couponId,
+        'payoutMode': payoutMode,
+        'accountHolderName': accountHolderName,
+        'upiId': upiId,
+      };
+      final response = await dio.post(
+        ApiRoutes.payNow,
+        options: headerWithToken(token),
+        data: data,
+      );
+      return response.data;
+    } on DioException catch (e) {
+      throw ExceptionHandler.handleApiException(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> payViaUpi({
+    required String token,
+    required OfferHistoryData offerHistoryData,
+  }) async {
+    try {
+      final Map<String, dynamic> data = {
+        'shopId': offerHistoryData.shopId,
+        "shopName": offerHistoryData.shopName,
+        'amount': offerHistoryData.amount,
+        "discount": offerHistoryData.couponDiscount,
+        "totalPay": offerHistoryData.totalPay,
+        "offerCouponCode": offerHistoryData.offerCouponCode,
+        "paymentMethod": offerHistoryData.paymentMethod,
+      };
+      final response = await dio.post(
+        ApiRoutes.payViaUpi,
+        options: headerWithToken(token),
+        data: data,
       );
       return response.data;
     } on DioException catch (e) {

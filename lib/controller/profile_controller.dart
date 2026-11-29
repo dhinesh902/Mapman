@@ -104,17 +104,12 @@ class ProfileController extends ChangeNotifier {
     notifyListeners();
     try {
       final token = SessionManager.getToken() ?? '';
-      final response = await profileService.addUpi(
-        token: token,
-        upi: upi,
-      );
+      final response = await profileService.addUpi(token: token, upi: upi);
       await SessionManager.saveUpi(upi: upi);
       if (_profileData.data != null) {
         _profileData.data!.upi = upi;
       }
-      _addUpiResponse = ApiResponse.completed(
-        response[Keys.data] ?? response['message'] ?? 'UPI ID saved successfully',
-      );
+      _addUpiResponse = ApiResponse.completed(response[Keys.data]);
     } catch (e) {
       _addUpiResponse = ApiResponse.error(e.toString());
     }
@@ -122,27 +117,28 @@ class ProfileController extends ChangeNotifier {
     return _addUpiResponse;
   }
 
-  Future<ApiResponse<String?>> getUpi() async {
+  ApiResponse<String?> _upiResponse = ApiResponse.initial(Strings.noDataFound);
+
+  ApiResponse<String?> get upiResponse => _upiResponse;
+
+  Future<ApiResponse<String?>> getUpi({required int getUpi}) async {
+    _upiResponse = ApiResponse.loading(Strings.loading);
+    notifyListeners();
+
     try {
       final token = SessionManager.getToken() ?? '';
-      final response = await profileService.getUpi(token: token);
-      final dynamic rawData = response[Keys.data];
-      String? upiStr;
-      if (rawData is Map && rawData['upi'] != null) {
-        upiStr = rawData['upi'].toString();
-      } else if (rawData is String) {
-        upiStr = rawData;
-      }
-      if (upiStr != null && upiStr.isNotEmpty) {
-        await SessionManager.saveUpi(upi: upiStr);
-        if (_profileData.data != null) {
-          _profileData.data!.upi = upiStr;
-        }
-      }
-      return ApiResponse.completed(upiStr);
+      final response = await profileService.getUpi(
+        token: token,
+        shopId: getUpi,
+      );
+      _upiResponse = ApiResponse.completed(
+        response[Keys.data]['upi'] as String?,
+      );
     } catch (e) {
-      return ApiResponse.error(e.toString());
+      _upiResponse = ApiResponse.error(e.toString());
     }
+    notifyListeners();
+    return _upiResponse;
   }
 
   int _page = 1;

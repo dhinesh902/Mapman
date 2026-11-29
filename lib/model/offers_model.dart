@@ -207,6 +207,7 @@ class OffersData {
   String? updatedAt;
   bool? isOpened;
   String? offerCouponCode;
+  bool? offerCouponApplied;
 
   OffersData({
     this.id,
@@ -223,6 +224,7 @@ class OffersData {
     this.updatedAt,
     this.isOpened,
     this.offerCouponCode,
+    this.offerCouponApplied,
   });
 
   OffersData.fromJson(Map<String, dynamic> json) {
@@ -244,6 +246,9 @@ class OffersData {
     updatedAt = json['updatedAt'];
     isOpened = json['isOpened'];
     offerCouponCode = json['offerCouponCode'] ?? json['couponCode'];
+    offerCouponApplied = json['offerCouponApplied'] == true ||
+        json['offerCouponApplied'] == 1 ||
+        json['offerCouponApplied'] == 'true';
   }
 }
 
@@ -357,6 +362,7 @@ class ApplyOfferCouponData {
   num? totalPay;
   num? cashbackEarn;
   String? applyType;
+  int? couponId;
 
   ApplyOfferCouponData({
     this.amount,
@@ -365,6 +371,7 @@ class ApplyOfferCouponData {
     this.totalPay,
     this.cashbackEarn,
     this.applyType,
+    this.couponId,
   });
 
   ApplyOfferCouponData.fromJson(Map<String, dynamic> json) {
@@ -374,6 +381,7 @@ class ApplyOfferCouponData {
     totalPay = json['totalPay'];
     cashbackEarn = json['cashbackEarn'];
     applyType = json['applyType'];
+    couponId = json['couponId'] ?? json['id'];
   }
 
   Map<String, dynamic> toJson() {
@@ -384,6 +392,26 @@ class ApplyOfferCouponData {
       'totalPay': totalPay,
       'cashbackEarn': cashbackEarn,
       'applyType': applyType,
+      if (couponId != null) 'couponId': couponId,
+    };
+  }
+}
+
+class PayNowModel {
+  int? status;
+  String? data;
+
+  PayNowModel({this.status, this.data});
+
+  PayNowModel.fromJson(Map<String, dynamic> json) {
+    status = json['status'];
+    data = json['data']?.toString();
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'status': status,
+      'data': data,
     };
   }
 }

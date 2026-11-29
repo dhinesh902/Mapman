@@ -331,10 +331,6 @@ class _MainDashboardState extends State<MainDashboard> {
             homeController.setSearchCategory = 'all';
             homeController.setIsShowAddNearBy = false;
             homeController.getSearchShops(input: 'all');
-            widget.navigationShell.goBranch(
-              1,
-              initialLocation: 1 == widget.navigationShell.currentIndex,
-            );
             homeController.setCurrentPage = 1;
           },
 

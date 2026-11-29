@@ -38,12 +38,15 @@ class ShopDetail extends StatefulWidget {
 
 class _ShopDetailState extends State<ShopDetail> {
   late VideoController videoController;
+  late ProfileController profileController;
 
   @override
   void initState() {
     // TODO: implement initState
     videoController = context.read<VideoController>();
+    profileController = context.read<ProfileController>();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      profileController.getUpi(getUpi: widget.shopId);
       videoController.setCurrentShopDetailIndex = 0;
       getShopById();
     });
@@ -96,6 +99,7 @@ class _ShopDetailState extends State<ShopDetail> {
   @override
   Widget build(BuildContext context) {
     videoController = context.watch<VideoController>();
+    profileController = context.watch<ProfileController>();
     final isLoading =
         videoController.singleShopDetailData.status == Status.INITIAL ||
         videoController.singleShopDetailData.status == Status.LOADING;
@@ -307,31 +311,83 @@ class _ShopDetailState extends State<ShopDetail> {
           },
         ),
 
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: () {
-            context.pushNamed(
-              AppRoutes.payNow,
-              extra: shopDetailData?.shop?.id ?? 0,
-            );
+        floatingActionButton: Builder(
+          builder: (context) {
+            if (profileController.upiResponse.status == Status.COMPLETED &&
+                profileController.upiResponse.data != null) {
+              return Container(
+                height: 50,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(30),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.primary, AppColors.confettiPink],
+                  ),
+                  border: Border.all(
+                    color: AppColors.white.withValues(alpha: 0.3),
+                    width: 1.2,
+                  ),
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(30),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(30),
+                    splashColor: Colors.white.withValues(alpha: 0.2),
+                    highlightColor: Colors.white.withValues(alpha: 0.1),
+                    onTap: () {
+                      context.pushNamed(
+                        AppRoutes.payNow,
+                        extra: {
+                          "shopId": shopDetailData?.shop?.id ?? 0,
+                          "shopName": shopDetailData?.shop?.shopName ?? "",
+                        },
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.2),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.35),
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Image.asset(AppIcons.rupeeCoinP, height: 25),
+                          ),
+                          const SizedBox(width: 10),
+                          const BodyTextColors(
+                            title: 'Pay Now',
+                            fontSize: 14,
+                            color: AppColors.white,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.4,
+                          ),
+                          const SizedBox(width: 6),
+                          Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            color: AppColors.white.withValues(alpha: 0.85),
+                            size: 12,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }
+            return SizedBox.shrink();
           },
-          backgroundColor: AppColors.primary,
-          elevation: 4,
-          extendedPadding: EdgeInsets.symmetric(horizontal: 15, vertical: 5),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
-            side: const BorderSide(color: AppColors.white),
-          ),
-          icon: const Icon(
-            Icons.payment_rounded,
-            color: AppColors.white,
-            size: 20,
-          ),
-          label: BodyTextColors(
-            title: 'Pay Now',
-            fontSize: 14,
-            color: AppColors.white,
-            fontWeight: FontWeight.w600,
-          ),
         ),
       ),
     );

@@ -13,6 +13,7 @@ import 'package:mapman/utils/constants/images.dart';
 import 'package:mapman/utils/constants/text_styles.dart';
 import 'package:mapman/views/widgets/action_bar.dart';
 import 'package:mapman/views/widgets/custom_containers.dart';
+import 'package:mapman/views/widgets/custom_safearea.dart';
 import 'package:mapman/views/widgets/custom_snackbar.dart';
 import 'package:provider/provider.dart';
 
@@ -38,10 +39,11 @@ class _CouponsPageState extends State<CouponsPage> {
   @override
   Widget build(BuildContext context) {
     offerController = context.watch<OfferController>();
-    return Scaffold(
-      backgroundColor: AppColors.scaffoldBackgroundDark,
-      body: SafeArea(
-        child: Column(
+    return CustomSafeArea(
+      color: AppColors.scaffoldBackgroundDark,
+      child: Scaffold(
+        backgroundColor: AppColors.scaffoldBackgroundDark,
+        body: Column(
           children: [
             const ActionBar(title: 'Coupons'),
             Builder(

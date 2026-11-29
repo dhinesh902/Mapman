@@ -64,10 +64,13 @@ class _MapsState extends State<Maps> {
     bearing: 0,
   );
 
+  int _lastPage = -1;
+
   @override
   void initState() {
     super.initState();
-
+    tapNotifier.value = null;
+    searchController.clear();
     sheetController = DraggableScrollableController();
     homeController = context.read<HomeController>();
 
@@ -77,6 +80,8 @@ class _MapsState extends State<Maps> {
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      tapNotifier.value = null;
+      searchController.clear();
       homeController.setNearByShopHeight = 0.18;
 
       /// Start location listening after the map widget is built
@@ -735,6 +740,12 @@ class _MapsState extends State<Maps> {
   Widget build(BuildContext context) {
     homeController = context.watch<HomeController>();
 
+    if (homeController.currentPage == 1 && _lastPage != 1) {
+      tapNotifier.value = null;
+      searchController.clear();
+    }
+    _lastPage = homeController.currentPage;
+
     if (_lastShopSearchData != homeController.shopSearchData) {
       _lastShopSearchData = homeController.shopSearchData;
       if (homeController.shopSearchData.status == Status.COMPLETED) {
@@ -1144,6 +1155,8 @@ class _MapsState extends State<Maps> {
                 hintText: 'Search shop',
                 focusNode: focusNode,
                 ontTap: () {
+                  searchController.clear();
+                  textController.clear();
                   tapNotifier.value = null;
                   if (sheetController.isAttached) {
                     sheetController.animateTo(

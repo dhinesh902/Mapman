@@ -513,12 +513,12 @@ class VideoDialogues {
 
   Future<dynamic> showVideoDeleteDialogue(
     BuildContext context, {
-    required VoidCallback onTap,
+    required void Function(BuildContext dialogueContext) onTap,
   }) async {
     if (Platform.isIOS) {
       return showCupertinoDialog(
         context: context,
-        builder: (context) {
+        builder: (ctx) {
           return CupertinoAlertDialog(
             title: Column(
               children: [
@@ -550,7 +550,7 @@ class VideoDialogues {
             actions: [
               CupertinoDialogAction(
                 isDefaultAction: true,
-                onPressed: () => Navigator.pop(context),
+                onPressed: () => Navigator.pop(ctx),
                 child: BodyTextHint(
                   title: 'Not Now',
                   fontSize: 14,
@@ -559,7 +559,7 @@ class VideoDialogues {
               ),
               CupertinoDialogAction(
                 isDefaultAction: true,
-                onPressed: onTap,
+                onPressed: () => onTap(ctx),
                 child: BodyTextColors(
                   title: 'Confirm',
                   fontSize: 14,
@@ -574,7 +574,7 @@ class VideoDialogues {
     } else {
       return showDialog(
         context: context,
-        builder: (context) {
+        builder: (ctx) {
           return Dialog(
             insetPadding: const EdgeInsets.symmetric(horizontal: 20),
             shape: RoundedRectangleBorder(
@@ -620,7 +620,7 @@ class VideoDialogues {
                         child: CustomOutlineButton(
                           title: 'Not Now',
                           onTap: () {
-                            Navigator.pop(context);
+                            Navigator.pop(ctx);
                           },
                         ),
                       ),
@@ -630,7 +630,7 @@ class VideoDialogues {
                           title: 'Confirm',
                           isDialogue: true,
                           color: AppColors.primary,
-                          onTap: onTap,
+                          onTap: () => onTap(ctx),
                         ),
                       ),
                     ],
