@@ -272,23 +272,23 @@ class NotificationCard extends StatelessWidget {
         final controller = context.read<HomeController>();
         controller.updateNotificationStatusLocally(notificationsData.id ?? 0);
 
-        // Navigate to the appropriate screen
-        if (notificationsData.msgType == 'newShop') {
-          context.pushNamed(
-            AppRoutes.shopDetail,
-            extra: int.parse(notificationsData.msgLink ?? '0'),
-          );
-        } else {
-          context.pushNamed(
-            AppRoutes.notificationVideoScreen,
-            extra: {
-              Keys.notificationVideo: VideosData(
-                id: int.parse('${notificationsData.msgLink ?? 0}'),
-              ),
-              Keys.isMyVideos: false,
-            },
-          );
-        }
+        // // Navigate to the appropriate screen
+        // if (notificationsData.msgType == 'newShop') {
+        //   context.pushNamed(
+        //     AppRoutes.shopDetail,
+        //     extra: int.parse(notificationsData.msgLink ?? '0'),
+        //   );
+        // } else {
+        //   context.pushNamed(
+        //     AppRoutes.notificationVideoScreen,
+        //     extra: {
+        //       Keys.notificationVideo: VideosData(
+        //         id: int.parse('${notificationsData.msgLink ?? 0}'),
+        //       ),
+        //       Keys.isMyVideos: false,
+        //     },
+        //   );
+        // }
 
         controller.getNotificationOpenStatus(
           notificationId: notificationsData.id ?? 0,

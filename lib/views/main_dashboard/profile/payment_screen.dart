@@ -141,7 +141,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   void _openCheckout() {
     if (_formKey.currentState!.validate()) {
       var options = {
-        'key': "rzp_test_Tup59QOCsDI613",
+        'key': "rzp_test_U9mq9xq0KrgqmT",
         'amount': double.parse(amountController.text) * 100,
         'currency': 'INR',
         'name': 'MapMan',

@@ -174,11 +174,11 @@ class _ShopAnalyticsState extends State<ShopAnalytics> {
                                     ),
                                     gridDelegate:
                                         const SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: 2,
-                                      crossAxisSpacing: 10,
-                                      mainAxisSpacing: 10,
-                                      childAspectRatio: 0.75,
-                                    ),
+                                          crossAxisCount: 2,
+                                          crossAxisSpacing: 10,
+                                          mainAxisSpacing: 10,
+                                          childAspectRatio: 0.75,
+                                        ),
                                     itemBuilder: (context, index) {
                                       return AnalyticsVideoCard(
                                         video: videos[index],
@@ -258,7 +258,7 @@ class AnalyticsTopContainer extends StatelessWidget {
           Row(
             children: [
               if (isLoading)
-                CustomLoadingIndicator(height: 25, strokeWidth: 4)
+                CustomLoadingIndicator()
               else
                 HeaderTextBlack(
                   title: count,
@@ -289,26 +289,18 @@ class AnalyticsVideoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
-      ),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(8)),
       child: InkWell(
         onTap: onTap,
         child: Stack(
           fit: StackFit.expand,
           children: [
-            MyVideoContainer(
-              thumbnail: video.thumbnail ?? '',
-              isViews: false,
-            ),
+            MyVideoContainer(thumbnail: video.thumbnail ?? '', isViews: false),
             Positioned(
               bottom: 0,
               left: 0,
               right: 0,
-              child: VideoTitleBlurContainer(
-                isViews: true,
-                videosData: video,
-              ),
+              child: VideoTitleBlurContainer(isViews: true, videosData: video),
             ),
           ],
         ),
@@ -316,4 +308,3 @@ class AnalyticsVideoCard extends StatelessWidget {
     );
   }
 }
-

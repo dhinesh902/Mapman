@@ -44,4 +44,7 @@ class AppRoutes {
   static String wallets = 'wallets';
   static String coupons = 'coupons';
   static String transactionHistory = 'transaction_history';
+  static String shopTransactionHistory = 'shop_transaction_history';
+  static String bannerTransactionHistory = 'banner_transaction_history';
+  static String invoicePdf = 'invoice_pdf';
 }

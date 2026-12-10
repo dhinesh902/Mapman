@@ -122,6 +122,16 @@ abstract class ApiRoutes {
   static const String getTransactionHistory = '/shop/transactionHistory';
   static const String offerCouponHistory = '/shop/offerCouponHistory';
   static const String addUpi = '/shop/addUpi';
-  static const String fetchUpi = '/shop/fetchUpi';
+  static const String fetchMyUpi = '/shop/fetchUpi';
+  static const String fetchUpi = '/shop/fetchUserUpi';
   static const String applyOfferCoupon = '/shop/applyOfferCoupon';
+  static const String shopOfferCouponHistory = '/shop/shopOfferCouponHistory';
+  static const String offerCouponPaymentStatus =
+      '/shop/offerCouponPaymentStatus';
+  static const String payShopBannerFee = '/shop/payShopBannerFee';
+  static const String verifyShopBannerFee = '/shop/verifyShopBannerFee';
+  static const String bannerFeeTransactionHistory =
+      '/shop/bannerFeeTransactionHistory';
+  static const String generateBannerInvoice = '/shop/generateBannerInvoice';
+  static const String fetchBannerFee = '/shop/fetchBannerFee';
 }

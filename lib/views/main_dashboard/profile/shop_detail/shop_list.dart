@@ -12,6 +12,7 @@ import 'package:mapman/utils/extensions/string_extensions.dart';
 import 'package:mapman/utils/handlers/api_exception.dart';
 import 'package:mapman/views/main_dashboard/profile/add_shop_detail.dart';
 import 'package:mapman/views/widgets/action_bar.dart';
+import 'package:mapman/views/widgets/custom_buttons.dart';
 import 'package:mapman/views/widgets/custom_containers.dart';
 import 'package:mapman/views/widgets/custom_dialogues.dart';
 import 'package:mapman/views/widgets/custom_image.dart';
@@ -295,87 +296,6 @@ class _ProfessionalShopCardState extends State<ProfessionalShopCard> {
                     ),
                   ),
                 ),
-                // Positioned(
-                //   top: 12,
-                //   right: 12,
-                //   child: Container(
-                //     height: 36,
-                //     width: 36,
-                //     decoration: BoxDecoration(
-                //       color: AppColors.darkText.withValues(alpha: 0.3),
-                //       shape: BoxShape.circle,
-                //     ),
-                //     child: PopupMenuButton<String>(
-                //       padding: EdgeInsets.zero,
-                //       icon: const Icon(
-                //         Icons.more_vert_rounded,
-                //         color: Colors.white,
-                //         size: 20,
-                //       ),
-                //       shape: RoundedRectangleBorder(
-                //         borderRadius: BorderRadius.circular(16),
-                //       ),
-                //       color: Colors.white,
-                //       elevation: 8,
-                //       offset: const Offset(0, 40),
-                //       onSelected: _handleMenuAction,
-                //       itemBuilder: (BuildContext context) => [
-                //         PopupMenuItem(
-                //           value: 'edit',
-                //           child: Row(
-                //             children: [
-                //               Container(
-                //                 padding: const EdgeInsets.all(6),
-                //                 decoration: BoxDecoration(
-                //                   color: AppColors.primary.withValues(alpha: 0.1),
-                //                   shape: BoxShape.circle,
-                //                 ),
-                //                 child: const Icon(
-                //                   Icons.edit_rounded,
-                //                   color: AppColors.primary,
-                //                   size: 16,
-                //                 ),
-                //               ),
-                //               const SizedBox(width: 12),
-                //               const BodyTextColors(
-                //                 title: 'Edit Shop',
-                //                 fontSize: 14,
-                //                 fontWeight: FontWeight.w600,
-                //                 color: AppColors.darkText,
-                //               ),
-                //             ],
-                //           ),
-                //         ),
-                //         PopupMenuItem(
-                //           value: 'delete',
-                //           child: Row(
-                //             children: [
-                //               Container(
-                //                 padding: const EdgeInsets.all(6),
-                //                 decoration: BoxDecoration(
-                //                   color: Colors.redAccent.withValues(alpha: 0.1),
-                //                   shape: BoxShape.circle,
-                //                 ),
-                //                 child: const Icon(
-                //                   Icons.delete_outline_rounded,
-                //                   color: Colors.redAccent,
-                //                   size: 16,
-                //                 ),
-                //               ),
-                //               const SizedBox(width: 12),
-                //               const BodyTextColors(
-                //                 title: 'Delete Shop',
-                //                 fontSize: 14,
-                //                 fontWeight: FontWeight.w600,
-                //                 color: Colors.redAccent,
-                //               ),
-                //             ],
-                //           ),
-                //         ),
-                //       ],
-                //     ),
-                //   ),
-                // ),
                 Positioned(
                   bottom: 16,
                   left: 16,
@@ -428,6 +348,29 @@ class _ProfessionalShopCardState extends State<ProfessionalShopCard> {
                               color: AppColors.darkText,
                             ),
                           ],
+                        ),
+                      ),
+                      InkWell(
+                        onTap: () {
+                          context.pushNamed(
+                            AppRoutes.shopTransactionHistory,
+                            extra: widget.shopDetailData.id ?? 0,
+                          );
+                        },
+                        child: Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary,
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          child: BodyTextColors(
+                            title: 'View Transactions',
+                            fontSize: 12,
+                            color: AppColors.whiteText,
+                          ),
                         ),
                       ),
                     ],

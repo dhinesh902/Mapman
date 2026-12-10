@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:mapman/model/coupon_model.dart';
 import 'package:mapman/model/offers_model.dart';
+import 'package:mapman/model/payment_model.dart';
 import 'package:mapman/model/transaction_model.dart';
 import 'package:mapman/service/offer_service.dart';
 import 'package:mapman/utils/constants/keys.dart';
@@ -599,15 +600,218 @@ class OfferController extends ChangeNotifier {
         token: token,
         offerHistoryData: offerHistoryData,
       );
-      final message =
-          response[Keys.data]?.toString() ??
-          response['message']?.toString() ??
-          'Payment processed successfully';
-      _payViaUpiData = ApiResponse.completed(message);
+      _payViaUpiData = ApiResponse.completed(response[Keys.data]);
     } catch (e) {
       _payViaUpiData = ApiResponse.error(e.toString());
     }
     notifyListeners();
     return _payViaUpiData;
+  }
+
+  ApiResponse _updateCouponPaymentStatusResponse = ApiResponse.initial(
+    Strings.noDataFound,
+  );
+
+  ApiResponse get updateCouponPaymentStatusResponse =>
+      _updateCouponPaymentStatusResponse;
+
+  Future<ApiResponse> updateOfferCouponPaymentStatus({
+    required int historyId,
+    required int shopId,
+    required String paymentStatus,
+  }) async {
+    _updateCouponPaymentStatusResponse = ApiResponse.loading(Strings.loading);
+    notifyListeners();
+    try {
+      final token = SessionManager.getToken() ?? '';
+      final response = await offerService.updateOfferCouponPaymentStatus(
+        token: token,
+        historyId: historyId,
+        shopId: shopId,
+        paymentStatus: paymentStatus,
+      );
+      _updateCouponPaymentStatusResponse = ApiResponse.completed(
+        response[Keys.data],
+      );
+    } catch (e) {
+      _updateCouponPaymentStatusResponse = ApiResponse.error(e.toString());
+    }
+    notifyListeners();
+    return _updateCouponPaymentStatusResponse;
+  }
+
+  ApiResponse<List<OfferHistoryData>> _shopOfferHistoryData =
+      ApiResponse.initial(Strings.noDataFound);
+
+  ApiResponse<List<OfferHistoryData>> get shopOfferHistoryData =>
+      _shopOfferHistoryData;
+
+  Future<ApiResponse<List<OfferHistoryData>>> getShopOfferCouponHistory({
+    required int shopId,
+  }) async {
+    _shopOfferHistoryData = ApiResponse.loading(Strings.loading);
+    notifyListeners();
+    try {
+      final token = SessionManager.getToken() ?? '';
+      final response = await offerService.getShopOfferCouponHistory(
+        token: token,
+        shopId: shopId,
+      );
+      final list = (response[Keys.data] as List)
+          .map((e) => OfferHistoryData.fromJson(e))
+          .toList();
+      _shopOfferHistoryData = ApiResponse.completed(list);
+    } catch (e) {
+      _shopOfferHistoryData = ApiResponse.error(e.toString());
+    }
+    notifyListeners();
+    return _shopOfferHistoryData;
+  }
+
+  void updateHistoryPaymentStatus({
+    required OfferHistoryData item,
+    required String paymentStatus,
+  }) {
+    final currentList = _shopOfferHistoryData.data;
+    if (currentList == null || currentList.isEmpty) return;
+    final index = currentList.indexWhere((element) => element.id == item.id);
+    if (index == -1) return;
+    final updatedList = List<OfferHistoryData>.from(currentList);
+    updatedList[index].paymentStatus = paymentStatus;
+    _shopOfferHistoryData = ApiResponse.completed(updatedList);
+    notifyListeners();
+  }
+
+  ApiResponse<PaymentResponseData> _payBannerFeeData = ApiResponse.initial(
+    Strings.noDataFound,
+  );
+
+  ApiResponse<PaymentResponseData> get payBannerFeeData => _payBannerFeeData;
+
+  Future<ApiResponse<PaymentResponseData>> payShopBannerFee({
+    int chargeId = 1,
+    required int shopId,
+    required List<String> bannerSchedule,
+  }) async {
+    _payBannerFeeData = ApiResponse.loading(Strings.loading);
+    notifyListeners();
+    try {
+      final token = SessionManager.getToken() ?? '';
+      final response = await offerService.payShopBannerFee(
+        token: token,
+        chargeId: chargeId,
+        shopId: shopId,
+        bannerSchedule: bannerSchedule,
+      );
+      final data = PaymentStatusModel.fromJson(response).data;
+      _payBannerFeeData = ApiResponse.completed(data);
+    } catch (e) {
+      _payBannerFeeData = ApiResponse.error(e.toString());
+    }
+    notifyListeners();
+    return _payBannerFeeData;
+  }
+
+  ApiResponse _verifyBannerFeeData = ApiResponse.initial(Strings.noDataFound);
+
+  ApiResponse get verifyBannerFeeData => _verifyBannerFeeData;
+
+  Future<ApiResponse> verifyShopBannerFee({
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    _verifyBannerFeeData = ApiResponse.loading(Strings.loading);
+    notifyListeners();
+    try {
+      final token = SessionManager.getToken() ?? '';
+      final response = await offerService.verifyShopBannerFee(
+        token: token,
+        razorpayOrderId: razorpayOrderId,
+        razorpayPaymentId: razorpayPaymentId,
+        razorpaySignature: razorpaySignature,
+      );
+      final data =
+          VerifyPaymentStatusModel.fromJson(response).data?.message ?? '';
+      _verifyBannerFeeData = ApiResponse.completed(data);
+    } catch (e) {
+      _verifyBannerFeeData = ApiResponse.error(e.toString());
+    }
+    notifyListeners();
+    return _verifyBannerFeeData;
+  }
+
+  ApiResponse<List<BannerTransactionHistoryData>>
+  _bannerTransactionHistoryData = ApiResponse.initial(Strings.noDataFound);
+
+  ApiResponse<List<BannerTransactionHistoryData>>
+  get bannerTransactionHistoryData => _bannerTransactionHistoryData;
+
+  Future<ApiResponse<List<BannerTransactionHistoryData>>>
+  getBannerFeeTransactionHistory() async {
+    _bannerTransactionHistoryData = ApiResponse.loading(Strings.loading);
+    notifyListeners();
+    try {
+      final token = SessionManager.getToken() ?? '';
+      final response = await offerService.getBannerFeeTransactionHistory(
+        token: token,
+      );
+      final list = (response[Keys.data] as List)
+          .map((e) => BannerTransactionHistoryData.fromJson(e))
+          .toList();
+      _bannerTransactionHistoryData = ApiResponse.completed(list);
+    } catch (e) {
+      _bannerTransactionHistoryData = ApiResponse.error(e.toString());
+    }
+    notifyListeners();
+    return _bannerTransactionHistoryData;
+  }
+
+  ApiResponse<String> _generateBannerInvoiceData = ApiResponse.initial(
+    Strings.noDataFound,
+  );
+
+  ApiResponse<String> get generateBannerInvoiceData =>
+      _generateBannerInvoiceData;
+
+  Future<ApiResponse<String>> generateBannerInvoice({
+    required int bannerPaymentLog,
+  }) async {
+    _generateBannerInvoiceData = ApiResponse.loading(Strings.loading);
+    notifyListeners();
+    try {
+      final token = SessionManager.getToken() ?? '';
+      final response = await offerService.generateBannerInvoice(
+        token: token,
+        bannerPaymentLog: bannerPaymentLog,
+      );
+      final invoiceUrl = response[Keys.data]?['invoiceUrl']?.toString() ?? '';
+      _generateBannerInvoiceData = ApiResponse.completed(invoiceUrl);
+    } catch (e) {
+      _generateBannerInvoiceData = ApiResponse.error(e.toString());
+    }
+    notifyListeners();
+    return _generateBannerInvoiceData;
+  }
+
+  ApiResponse<BannerChargeData> _bannerChargeData = ApiResponse.initial(
+    Strings.noDataFound,
+  );
+
+  ApiResponse<BannerChargeData> get bannerChargeData => _bannerChargeData;
+
+  Future<ApiResponse<BannerChargeData>> fetchBannerFee() async {
+    _bannerChargeData = ApiResponse.loading(Strings.loading);
+    notifyListeners();
+    try {
+      final token = SessionManager.getToken() ?? '';
+      final response = await offerService.fetchBannerFee(token: token);
+      final data = BannerChargeModel.fromJson(response).data;
+      _bannerChargeData = ApiResponse.completed(data);
+    } catch (e) {
+      _bannerChargeData = ApiResponse.error(e.toString());
+    }
+    notifyListeners();
+    return _bannerChargeData;
   }
 }

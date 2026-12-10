@@ -19,7 +19,10 @@ import 'package:mapman/controller/offer_controller.dart';
 import 'package:mapman/controller/profile_controller.dart';
 import 'package:mapman/views/widgets/custom_dialogues.dart';
 import 'package:mapman/model/offers_model.dart';
+import 'package:mapman/model/payment_model.dart';
 import 'package:mapman/model/shop_detail_model.dart';
+import 'package:mapman/utils/storage/session_manager.dart';
+import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 class CreateMakeYourBanner extends StatefulWidget {
   final BannerData? banner;
@@ -44,6 +47,10 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
   );
   final ValueNotifier<List<DateTime>> selectedDatesNotifier = ValueNotifier([]);
   final ValueNotifier<DateTime?> focusedDateNotifier = ValueNotifier(null);
+
+  late Razorpay _razorpay;
+  BannerData? _pendingBannerData;
+  String? _pendingRazorpayOrderId;
 
   Color _fontColor = AppColors.primary;
   Color _shopTextColor = AppColors.primary;
@@ -179,50 +186,47 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
     required Color selectedColor,
     required Function(Color) onColorSelected,
   }) {
+    final hexColor =
+        '#${selectedColor.toARGB32().toRadixString(16).substring(2).toUpperCase()}';
+
     return InkWell(
       onTap: () => _showColorPicker(context, selectedColor, onColorSelected),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(14),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: AppColors.primary.withValues(alpha: 0.18),
-            width: 1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.grey.shade200, width: 1),
         ),
         child: Row(
           children: [
             // Color Preview
             Container(
-              width: 25,
-              height: 25,
+              width: 46,
+              height: 46,
               decoration: BoxDecoration(
                 color: selectedColor,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.grey.withValues(alpha: 0.25),
-                  width: 1,
-                ),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
                 boxShadow: [
                   BoxShadow(
-                    color: selectedColor.withValues(alpha: 0.25),
-                    blurRadius: 6,
-                    spreadRadius: 1,
+                    color: selectedColor.withValues(alpha: 0.20),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
                   ),
                 ],
               ),
+              child: const Icon(
+                Icons.palette_outlined,
+                color: Colors.white,
+                size: 21,
+              ),
             ),
 
-            const SizedBox(width: 10),
+            const SizedBox(width: 14),
+
+            // Title and Hex Code
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -230,31 +234,53 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
                 children: [
                   HeaderTextBlack(
                     title: title,
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
-                  const SizedBox(height: 3),
-                  BodyTextHint(
-                    title:
-                        '#${selectedColor.toARGB32().toRadixString(16).substring(2).toUpperCase()}',
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
+                  const SizedBox(height: 5),
+                  Row(
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: selectedColor,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      BodyTextHint(
+                        title: hexColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
 
-            // Dropdown Icon
+            // Change Button
             Container(
-              padding: const EdgeInsets.all(6),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: AppColors.primary.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(9),
               ),
-              child: Icon(
-                Icons.color_lens_outlined,
-                size: 17,
-                color: AppColors.primary,
+              child: Row(
+                children: [
+                  HeaderTextPrimary(
+                    title: 'Change',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.keyboard_arrow_right_rounded,
+                    size: 16,
+                    color: AppColors.primary,
+                  ),
+                ],
               ),
             ),
           ],
@@ -289,16 +315,13 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
       builder: (context) {
         return Container(
           padding: const EdgeInsets.all(20),
-          height: 300,
+          height: 250,
           child: Column(
             children: [
-              const Text(
-                "Select Background Color",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
+              HeaderTextBlack(
+                title: "Select Background Color",
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
               ),
               const SizedBox(height: 20),
               Expanded(
@@ -341,7 +364,6 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
     required Gradient selectedGradient,
     required Function(Gradient) onGradientSelected,
   }) {
-    // Extract gradient colors
     final List<Color> gradientColors = selectedGradient is LinearGradient
         ? selectedGradient.colors
         : selectedGradient is RadialGradient
@@ -358,50 +380,42 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
     return InkWell(
       onTap: () =>
           _showGradientPicker(context, selectedGradient, onGradientSelected),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(14),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: AppColors.primary.withValues(alpha: 0.18),
-            width: 1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.grey.shade200, width: 1),
         ),
         child: Row(
           children: [
             // Gradient Preview
             Container(
-              width: 25,
-              height: 25,
+              width: 46,
+              height: 46,
               decoration: BoxDecoration(
                 gradient: selectedGradient,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.grey.withValues(alpha: 0.25),
-                  width: 1,
-                ),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    blurRadius: 5,
-                    offset: const Offset(0, 2),
+                    color: gradientColors.first.withValues(alpha: 0.20),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
                   ),
                 ],
               ),
+              child: const Icon(
+                Icons.gradient_rounded,
+                color: Colors.white,
+                size: 23,
+              ),
             ),
 
-            const SizedBox(width: 12),
+            const SizedBox(width: 14),
 
-            // Title and Gradient Colors
+            // Title and Gradient Details
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -409,11 +423,41 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
                 children: [
                   HeaderTextBlack(
                     title: title,
-
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
-                  const SizedBox(height: 4),
+
+                  const SizedBox(height: 7),
+
+                  // Gradient Color Stops
+                  Row(
+                    children: [
+                      ...gradientColors
+                          .take(5)
+                          .map(
+                            (color) => Container(
+                              width: 13,
+                              height: 13,
+                              margin: const EdgeInsets.only(right: 4),
+                              decoration: BoxDecoration(
+                                color: color,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.grey.withValues(alpha: 0.25),
+                                ),
+                              ),
+                            ),
+                          ),
+                      if (gradientColors.length > 5)
+                        BodyTextHint(
+                          title: '+${gradientColors.length - 5}',
+                          fontSize: 10,
+                        ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 5),
+
                   BodyTextHint(
                     title: gradientText,
                     maxLines: 1,
@@ -425,17 +469,29 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
               ),
             ),
 
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
+
             Container(
-              padding: const EdgeInsets.all(7),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: AppColors.primary.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(9),
               ),
-              child: Icon(
-                Icons.gradient_rounded,
-                size: 18,
-                color: AppColors.primary,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  HeaderTextPrimary(
+                    title: 'Change',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.keyboard_arrow_right_rounded,
+                    size: 16,
+                    color: AppColors.primary,
+                  ),
+                ],
               ),
             ),
           ],
@@ -447,6 +503,10 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
   @override
   void initState() {
     offerController = context.read<OfferController>();
+    _razorpay = Razorpay();
+    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
+    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
+    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
     selectedFont = widget.banner?.font ?? 'Roboto';
     titleController = TextEditingController(
       text: widget.banner?.headerText ?? "",
@@ -483,6 +543,8 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
 
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      CategoryDialogue.showBannerTermsDialog(context);
+      offerController.fetchBannerFee();
       final profileController = context.read<ProfileController>();
       final res = await profileController.getShopList();
       if (res.status == Status.COMPLETED &&
@@ -503,6 +565,7 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
 
   @override
   void dispose() {
+    _razorpay.clear();
     titleController.dispose();
     descriptionController.dispose();
     ctaController.dispose();
@@ -510,6 +573,117 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
     selectedDatesNotifier.dispose();
     focusedDateNotifier.dispose();
     super.dispose();
+  }
+
+  Future<void> _startBannerPayment(BannerData bannerData) async {
+    CustomDialogues.showLoadingDialogue(context);
+    final feeResponse = await offerController.payShopBannerFee(
+      chargeId: offerController.bannerChargeData.data?.id ?? 1,
+      shopId: bannerData.shopId ?? 0,
+      bannerSchedule: bannerData.bannerSchedule ?? [],
+    );
+    if (!mounted) return;
+    Navigator.pop(context);
+
+    if (feeResponse.status == Status.COMPLETED &&
+        feeResponse.data?.razorpayId != null) {
+      _pendingBannerData = bannerData;
+      _pendingRazorpayOrderId = feeResponse.data!.razorpayId;
+
+      final options = {
+        'key': 'rzp_test_U9mq9xq0KrgqmT',
+        'amount': (feeResponse.data!.price ?? 0) * 100,
+        'order_id': feeResponse.data!.razorpayId,
+        'currency': 'INR',
+        'name': 'MapMan',
+        'description': 'Shop Banner Fee',
+        'prefill': {
+          'contact': SessionManager.getMobile() ?? '',
+          'email': SessionManager.getEmail() ?? '',
+        },
+      };
+      try {
+        _razorpay.open(options);
+      } catch (e) {
+        CustomToast.show(context, title: e.toString(), isError: true);
+      }
+    } else {
+      CustomToast.show(
+        context,
+        title: feeResponse.message ?? 'Failed to initiate payment',
+        isError: true,
+      );
+    }
+  }
+
+  Future<void> _handlePaymentSuccess(PaymentSuccessResponse response) async {
+    if (!mounted || _pendingBannerData == null) return;
+    final bannerData = _pendingBannerData!;
+
+    CustomDialogues.showLoadingDialogue(context);
+    final verifyResponse = await offerController.verifyShopBannerFee(
+      razorpayOrderId: response.orderId ?? _pendingRazorpayOrderId ?? '',
+      razorpayPaymentId: response.paymentId ?? '',
+      razorpaySignature: response.signature ?? '',
+    );
+    if (!mounted) return;
+
+    if (verifyResponse.status != Status.COMPLETED) {
+      Navigator.pop(context);
+      CustomToast.show(
+        context,
+        title: verifyResponse.message ?? 'Payment verification failed',
+        isError: true,
+      );
+      return;
+    }
+
+    await _submitBanner(bannerData, showLoading: false);
+  }
+
+  void _handlePaymentError(PaymentFailureResponse response) {
+    if (!mounted) return;
+    CustomToast.show(
+      context,
+      title: response.message ?? 'Payment failed',
+      isError: true,
+    );
+  }
+
+  void _handleExternalWallet(ExternalWalletResponse response) {
+    if (!mounted) return;
+    CustomToast.show(
+      context,
+      title: 'External Wallet: ${response.walletName ?? ''}',
+    );
+  }
+
+  Future<void> _submitBanner(
+    BannerData bannerData, {
+    bool showLoading = true,
+  }) async {
+    if (showLoading) {
+      CustomDialogues.showLoadingDialogue(context);
+    }
+    final response = await offerController.manageBannerText(banner: bannerData);
+    if (!mounted) return;
+    Navigator.pop(context);
+
+    if (response.status == Status.COMPLETED) {
+      _pendingBannerData = null;
+      _pendingRazorpayOrderId = null;
+      offerController.getShopBanners(shopId: bannerData.shopId ?? 0);
+      context.read<HomeController>().getHome();
+      CustomToast.show(
+        context,
+        title: widget.banner != null
+            ? "Banner updated successfully"
+            : "Banner created successfully",
+      );
+      Navigator.pop(context);
+    } else {
+      CustomToast.show(context, title: "${response.message}", isError: true);
+    }
   }
 
   @override
@@ -537,14 +711,15 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF4776E6).withValues(alpha: 0.22),
-                      blurRadius: 14,
-                      offset: const Offset(0, 6),
+                      color: AppColors.couponDarkNavy.withValues(alpha: 0.18),
+                      blurRadius: 12,
+                      offset: const Offset(0, 5),
                     ),
                   ],
                 ),
                 child: Material(
                   color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(16),
                   child: InkWell(
                     onTap: () async {
                       String? result = await context.pushNamed(
@@ -557,58 +732,77 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
                     },
                     borderRadius: BorderRadius.circular(16),
                     splashColor: Colors.white.withValues(alpha: 0.12),
-                    highlightColor: Colors.white.withValues(alpha: 0.05),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 15,
-                      ),
+                      padding: const EdgeInsets.all(16),
                       child: Row(
                         children: [
-                          // Upload Icon
+                          // Banner Icon
                           Container(
-                            width: 46,
-                            height: 46,
+                            width: 48,
+                            height: 48,
                             decoration: BoxDecoration(
                               color: Colors.white.withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(13),
                               border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.20),
-                                width: 1,
+                                color: Colors.white.withValues(alpha: 0.22),
                               ),
                             ),
                             child: const Icon(
-                              Icons.cloud_upload_rounded,
+                              Icons.wallpaper_rounded,
                               color: Colors.white,
-                              size: 23,
+                              size: 24,
                             ),
                           ),
 
                           const SizedBox(width: 14),
 
                           // Title and Subtitle
-                          const Expanded(
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(
-                                  'Select Banner',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white,
-                                    letterSpacing: 0.2,
-                                  ),
+                                BodyTextColors(
+                                  title: 'Banner Background',
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
                                 ),
-                                SizedBox(height: 5),
-                                Text(
-                                  'Choose a banner image for your page',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w400,
-                                    color: Color(0xFFE6E9FF),
-                                  ),
+
+                                const SizedBox(height: 5),
+
+                                BodyTextColors(
+                                  title: bannerBackgroundImage.isNotEmpty
+                                      ? 'Banner image selected successfully'
+                                      : 'Choose an attractive banner for your page',
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w400,
+                                  color: Colors.white.withValues(alpha: 0.80),
+                                ),
+
+                                const SizedBox(height: 8),
+
+                                // Selection Status
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      bannerBackgroundImage.isNotEmpty
+                                          ? Icons.check_circle_rounded
+                                          : Icons.add_photo_alternate_rounded,
+                                      color: Colors.white,
+                                      size: 13,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    BodyTextColors(
+                                      title: bannerBackgroundImage.isNotEmpty
+                                          ? 'Selected'
+                                          : 'Select Image',
+                                      color: AppColors.whiteText,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
@@ -616,18 +810,21 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
 
                           const SizedBox(width: 10),
 
-                          // Arrow Indicator
+                          // Action Indicator
                           Container(
-                            width: 32,
-                            height: 32,
+                            width: 36,
+                            height: 36,
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.15),
+                              color: Colors.white.withValues(alpha: 0.18),
                               shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.20),
+                              ),
                             ),
                             child: const Icon(
                               Icons.arrow_forward_rounded,
                               color: Colors.white,
-                              size: 17,
+                              size: 18,
                             ),
                           ),
                         ],
@@ -636,6 +833,7 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
                   ),
                 ),
               ),
+
               SizedBox(height: 20),
               CustomBannerCard(
                 shopName: selectedShopNotifier.value?.shopName ?? '',
@@ -649,25 +847,16 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
                 backgroundGradient: _backgroundGradient,
               ),
               SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildColorSelector(
-                      title: "Header Color",
-                      selectedColor: _shopTextColor,
-                      onColorSelected: (c) =>
-                          setState(() => _shopTextColor = c),
-                    ),
-                  ),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: _buildColorSelector(
-                      title: "Font \nColor",
-                      selectedColor: _fontColor,
-                      onColorSelected: (c) => setState(() => _fontColor = c),
-                    ),
-                  ),
-                ],
+              _buildColorSelector(
+                title: "Header Color",
+                selectedColor: _shopTextColor,
+                onColorSelected: (c) => setState(() => _shopTextColor = c),
+              ),
+              SizedBox(height: 10),
+              _buildColorSelector(
+                title: "Font Color",
+                selectedColor: _fontColor,
+                onColorSelected: (c) => setState(() => _fontColor = c),
               ),
               SizedBox(height: 10),
               _buildGradientSelector(
@@ -914,71 +1103,100 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
                   },
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
+                    padding: const EdgeInsets.all(15),
                     decoration: BoxDecoration(
-                      color: AppColors.whiteText,
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: AppColors.primary.withValues(alpha: 0.4),
-                        width: 1.5,
+                        color: Colors.grey.shade200,
+                        width: 1,
                       ),
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.06),
-                          blurRadius: 8,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
                     ),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: AppColors.primary.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Icon(
-                                Icons.text_format_rounded,
+                        // Font Preview Icon
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Center(
+                            child: Text(
+                              'Aa',
+                              style: GoogleFonts.getFont(
+                                selectedFont,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
                                 color: AppColors.primary,
-                                size: 20,
                               ),
                             ),
-                            const SizedBox(width: 14),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  "Header Font",
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.hintColor,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  selectedFont,
-                                  style: GoogleFonts.getFont(
-                                    selectedFont,
-                                    fontSize: 15,
-                                    color: AppColors.darkText,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
+                          ),
                         ),
-                        const Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          color: AppColors.darkText,
+
+                        const SizedBox(width: 14),
+
+                        // Font Details
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Header Font',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: AppColors.darkText,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+
+                              const SizedBox(height: 5),
+
+                              Text(
+                                selectedFont,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.getFont(
+                                  selectedFont,
+                                  fontSize: 12,
+                                  color: AppColors.hintColor,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(width: 10),
+
+                        // Change Indicator
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              HeaderTextPrimary(
+                                title: 'Change',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.keyboard_arrow_right_rounded,
+                                size: 16,
+                                color: AppColors.primary,
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -1145,10 +1363,22 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
                   );
                 },
               ),
+              const SizedBox(height: 16),
+              ValueListenableBuilder<List<DateTime>>(
+                valueListenable: selectedDatesNotifier,
+                builder: (context, selectedDates, _) {
+                  return BannerFeeSummaryCard(
+                    chargeData: offerController.bannerChargeData.data,
+                    isLoading:
+                        offerController.bannerChargeData.status == Status.LOADING,
+                    selectedDays: selectedDates.length,
+                  );
+                },
+              ),
               const SizedBox(height: 20),
 
               CustomFullButton(
-                title: "Upload",
+                title: "Pay Now",
                 isDialogue: true,
                 onTap: () async {
                   if (formKey.currentState!.validate()) {
@@ -1162,6 +1392,14 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
                     for (var d in selectedDatesNotifier.value) {
                       String dStr = DateFormat('yyyy-MM-dd').format(d);
                       finalDatesToSend.add(dStr);
+                    }
+                    if (finalDatesToSend.isEmpty && widget.banner == null) {
+                      CustomToast.show(
+                        context,
+                        title: "Please select dates",
+                        isError: true,
+                      );
+                      return;
                     }
 
                     final bannerData = BannerData(
@@ -1188,29 +1426,10 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
                                 .join(',')
                           : '#FFFFFF',
                     );
-                    CustomDialogues.showLoadingDialogue(context);
-                    final response = await offerController.manageBannerText(
-                      banner: bannerData,
-                    );
-                    if (!context.mounted) return;
-                    Navigator.pop(context);
-
-                    if (response.status == Status.COMPLETED) {
-                      offerController.getShopBanners(shopId: shopId);
-                      context.read<HomeController>().getHome();
-                      CustomToast.show(
-                        context,
-                        title: widget.banner != null
-                            ? "Banner updated successfully"
-                            : "Banner created successfully",
-                      );
-                      Navigator.pop(context);
+                    if (widget.banner != null && finalDatesToSend.isEmpty) {
+                      await _submitBanner(bannerData);
                     } else {
-                      CustomToast.show(
-                        context,
-                        title: "${response.message}",
-                        isError: true,
-                      );
+                      await _startBannerPayment(bannerData);
                     }
                   }
                 },
@@ -1465,7 +1684,8 @@ class CustomBannerCard extends StatelessWidget {
       padding: EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: AppColors.whiteText,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(25),
+        border: Border.all(color: AppColors.whiteText),
         image: backgroundImage.isNotEmpty
             ? DecorationImage(
                 image: NetworkImage(backgroundImage),
@@ -1518,6 +1738,150 @@ class CustomBannerCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class BannerFeeSummaryCard extends StatelessWidget {
+  const BannerFeeSummaryCard({
+    super.key,
+    required this.chargeData,
+    required this.isLoading,
+    required this.selectedDays,
+  });
+
+  final BannerChargeData? chargeData;
+  final bool isLoading;
+  final int selectedDays;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isLoading) {
+      return Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          color: AppColors.whiteText,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppColors.couponCardBorder),
+        ),
+        child: const CustomLoadingIndicator(),
+      );
+    }
+
+    if (chargeData == null) {
+      return const SizedBox.shrink();
+    }
+
+    final double perDayCharge =
+        double.tryParse(chargeData!.bannerCharge ?? '') ?? 0.0;
+    final double gstPercent = double.tryParse(chargeData!.gst ?? '') ?? 18.0;
+    final double halfGstPercent = gstPercent / 2;
+    final double subTotal = perDayCharge * selectedDays;
+    final double sgstAmount = subTotal * (halfGstPercent / 100);
+    final double cgstAmount = subTotal * (halfGstPercent / 100);
+    final double totalAmount = subTotal + sgstAmount + cgstAmount;
+
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: AppColors.whiteText,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.couponCardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const HeaderTextBlack(
+                title: 'Payment Summary',
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.lightWalletBg,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: BodyTextColors(
+                  title: '₹${perDayCharge.toStringAsFixed(0)} / day',
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const SizedBox(height: 12),
+          _FeeRow(
+            label:
+                'Banner Charge ($selectedDays ${selectedDays == 1 ? 'day' : 'days'})',
+            value: '₹${subTotal.toStringAsFixed(2)}',
+          ),
+          const SizedBox(height: 8),
+          _FeeRow(
+            label: 'SGST (${halfGstPercent.toStringAsFixed(0)}%)',
+            value: '₹${sgstAmount.toStringAsFixed(2)}',
+          ),
+          const SizedBox(height: 8),
+          _FeeRow(
+            label: 'CGST (${halfGstPercent.toStringAsFixed(0)}%)',
+            value: '₹${cgstAmount.toStringAsFixed(2)}',
+          ),
+          const SizedBox(height: 12),
+          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const HeaderTextBlack(
+                title: 'Total Payable',
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+              HeaderTextPrimary(
+                title: '₹${totalAmount.toStringAsFixed(2)}',
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FeeRow extends StatelessWidget {
+  const _FeeRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        BodyTextColors(
+          title: label,
+          fontSize: 13,
+          fontWeight: FontWeight.w400,
+          color: AppColors.couponTextMuted,
+        ),
+        HeaderTextBlack(
+          title: value,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+        ),
+      ],
     );
   }
 }

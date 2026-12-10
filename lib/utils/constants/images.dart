@@ -69,6 +69,7 @@ class AppIcons {
   static const String bannerUploadP = 'assets/images/png/upload.png';
   static const String bannerCreateP = 'assets/images/png/create.png';
   static const String galleryP = 'assets/images/png/gallery.png';
+  static const String transactionP = 'assets/images/png/transaction.png';
   static const String layerP = 'assets/images/png/layer.png';
   static const String colorsP = 'assets/images/png/colors.png';
   static const String adsP = 'assets/images/png/ads.png';

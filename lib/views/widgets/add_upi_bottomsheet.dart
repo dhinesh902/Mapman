@@ -45,6 +45,15 @@ class _AddUpiBottomSheetContentState extends State<AddUpiBottomSheetContent> {
   bool _isLoading = false;
 
   @override
+  void initState() {
+    // TODO: implement initState
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<ProfileController>().getMyUpi();
+    });
+    super.initState();
+  }
+
+  @override
   void dispose() {
     _upiController.dispose();
     _focusNode.dispose();
@@ -86,6 +95,8 @@ class _AddUpiBottomSheetContentState extends State<AddUpiBottomSheetContent> {
 
   @override
   Widget build(BuildContext context) {
+    _upiController.text =
+        context.watch<ProfileController>().upiMyResponse.data ?? '';
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.scaffoldBackgroundDark,

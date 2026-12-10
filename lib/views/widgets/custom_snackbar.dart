@@ -1,9 +1,9 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:mapman/utils/constants/color_constants.dart';
 import 'package:mapman/utils/constants/text_styles.dart';
 import 'package:mapman/utils/extensions/string_extensions.dart';
-import 'package:skeletonizer/skeletonizer.dart';
 
 class CustomToast {
   static show(
@@ -47,31 +47,122 @@ class CustomToast {
   }
 }
 
-class CustomLoadingIndicator extends StatelessWidget {
+class CustomLoadingIndicator extends StatefulWidget {
+  final double size;
+  final Duration duration;
+  final double dashWidth;
+  final double dashHeight;
+
   const CustomLoadingIndicator({
     super.key,
-    this.height = 60,
-    this.strokeWidth = 8,
+    this.size = 40,
+    this.duration = const Duration(milliseconds: 1200),
+    this.dashWidth = 6,
+    this.dashHeight = 15,
   });
 
-  final double height;
-  final double strokeWidth;
+  @override
+  State<CustomLoadingIndicator> createState() =>
+      _CustomLoadingIndicatorState();
+}
+
+class _CustomLoadingIndicatorState
+    extends State<CustomLoadingIndicator>
+    with SingleTickerProviderStateMixin {
+
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _controller = AnimationController(
+      vsync: this,
+      duration: widget.duration,
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Skeletonizer(
-        enabled: true,
-        child: Container(
-          height: height,
-          width: height,
-          decoration: BoxDecoration(
-            color: Colors.grey[300],
-            borderRadius: BorderRadius.circular(8),
+      child: RotationTransition(
+        turns: _controller,
+        child: CustomPaint(
+          size: Size.square(widget.size),
+          painter: _MulticolorLoaderPainter(
+            dashWidth: widget.dashWidth,
+            dashHeight: widget.dashHeight,
           ),
         ),
       ),
     );
+  }
+}
+
+class _MulticolorLoaderPainter extends CustomPainter {
+  final double dashWidth;
+  final double dashHeight;
+
+  _MulticolorLoaderPainter({
+    required this.dashWidth,
+    required this.dashHeight,
+  });
+
+  final Color loaderColor = AppColors.primary;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(
+      size.width / 2,
+      size.height / 2,
+    );
+
+    final radius = size.width * 0.36;
+
+    for (int i = 0; i < 12; i++) {
+      final angle = (2 * math.pi / 12) * i;
+
+      final paint = Paint()
+        ..color = loaderColor
+        ..style = PaintingStyle.fill
+        ..isAntiAlias = true;
+
+      canvas.save();
+
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(angle);
+
+      final rect = Rect.fromCenter(
+        center: Offset(0, -radius),
+        width: dashWidth,
+        height: dashHeight,
+      );
+
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          rect,
+          Radius.circular(dashWidth / 2),
+        ),
+        paint,
+      );
+
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(
+      covariant _MulticolorLoaderPainter oldDelegate,
+      ) {
+    return oldDelegate.dashWidth != dashWidth ||
+        oldDelegate.dashHeight != dashHeight ||
+        oldDelegate.loaderColor != loaderColor;
   }
 }
 

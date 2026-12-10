@@ -59,6 +59,7 @@ class _SingleVideoScreenState extends State<SingleVideoScreen>
   // ValueNotifiers — no full-screen setState for progress or play state
   final ValueNotifier<double> _progressNotifier = ValueNotifier(0.0);
   final ValueNotifier<bool> _isPlayingNotifier = ValueNotifier(false);
+  final ValueNotifier<bool> _isBufferingNotifier = ValueNotifier(false);
 
   // Per-index readiness notifier: flips true when the controller at that index
   // becomes initialized. Drives a cell-only rebuild so the video surface
@@ -118,6 +119,7 @@ class _SingleVideoScreenState extends State<SingleVideoScreen>
     _pageController.dispose();
     _progressNotifier.dispose();
     _isPlayingNotifier.dispose();
+    _isBufferingNotifier.dispose();
     for (final notifier in _bookmarkMap.values) {
       notifier.dispose();
     }
@@ -339,8 +341,9 @@ class _SingleVideoScreenState extends State<SingleVideoScreen>
             position.inMilliseconds / duration.inMilliseconds;
       }
 
-      // Update play state notifier
+      // Update play state and buffering notifiers
       _isPlayingNotifier.value = player.isPlaying;
+      _isBufferingNotifier.value = player.isBuffering;
 
       // Transition check: Mark first frame as rendered once the playback position advances past zero.
       if (position > Duration.zero) {
@@ -415,6 +418,19 @@ class _SingleVideoScreenState extends State<SingleVideoScreen>
     }
   }
 
+  void _togglePlayPause(AppVideoController? controller) {
+    if (controller == null || !controller.isInitialized) return;
+    try {
+      if (controller.isPlaying) {
+        controller.pause();
+        _isPlayingNotifier.value = false;
+      } else {
+        controller.play();
+        _isPlayingNotifier.value = true;
+      }
+    } catch (_) {}
+  }
+
   void _onPageChanged(int index) {
     if (_isDisposed) return;
 
@@ -423,6 +439,7 @@ class _SingleVideoScreenState extends State<SingleVideoScreen>
     // Reset notifiers for the new active video
     _progressNotifier.value = 0.0;
     _isPlayingNotifier.value = false;
+    _isBufferingNotifier.value = false;
 
     // Force thumbnail to show for the new active video until first frame renders
     _firstFrameRenderedMap[index] ??= ValueNotifier(false);
@@ -577,79 +594,70 @@ class _SingleVideoScreenState extends State<SingleVideoScreen>
                   // Video surface (renders below the thumbnail)
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () {
-                      if (!isControllerValid) return;
-                      if (!controller.isInitialized) return;
-                      try {
-                        if (controller.isPlaying) {
-                          controller.pause();
-                          _isPlayingNotifier.value = false;
-                        } else {
-                          controller.play();
-                          _isPlayingNotifier.value = true;
-                        }
-                      } catch (_) {}
-                    },
+                    onTap: () => _togglePlayPause(controller),
                     child: shouldShowVideo
-                        ? () {
-                            if (Platform.isIOS) {
-                              if (isVertical) {
-                                return SizedBox.expand(
-                                  child: FittedBox(
-                                    fit: BoxFit.cover,
-                                    child: SizedBox(
-                                      width: videoWidth,
-                                      height: videoHeight,
+                        ? IgnorePointer(
+                            child: () {
+                              if (Platform.isIOS) {
+                                if (isVertical) {
+                                  return SizedBox.expand(
+                                    child: FittedBox(
+                                      fit: BoxFit.cover,
+                                      child: SizedBox(
+                                        width: videoWidth,
+                                        height: videoHeight,
+                                        child: VideoPlayer(
+                                          controller!.videoPlayerController!,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                } else {
+                                  return Center(
+                                    child: AspectRatio(
+                                      aspectRatio:
+                                          videoWidth > 0 && videoHeight > 0
+                                          ? videoWidth / videoHeight
+                                          : 16 / 9,
                                       child: VideoPlayer(
                                         controller!.videoPlayerController!,
                                       ),
                                     ),
-                                  ),
-                                );
+                                  );
+                                }
                               } else {
-                                return Center(
-                                  child: AspectRatio(
-                                    aspectRatio:
-                                        videoWidth > 0 && videoHeight > 0
-                                        ? videoWidth / videoHeight
-                                        : 16 / 9,
-                                    child: VideoPlayer(
-                                      controller!.videoPlayerController!,
+                                if (isVertical) {
+                                  return SizedBox.expand(
+                                    child: FittedBox(
+                                      fit: BoxFit.cover,
+                                      child: SizedBox(
+                                        width: videoWidth,
+                                        height: videoHeight,
+                                        child: BetterPlayer(
+                                          controller:
+                                              controller!
+                                                  .betterPlayerController!,
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                );
-                              }
-                            } else {
-                              if (isVertical) {
-                                return SizedBox.expand(
-                                  child: FittedBox(
-                                    fit: BoxFit.cover,
-                                    child: SizedBox(
-                                      width: videoWidth,
-                                      height: videoHeight,
+                                  );
+                                } else {
+                                  return Center(
+                                    child: AspectRatio(
+                                      aspectRatio:
+                                          videoWidth > 0 && videoHeight > 0
+                                          ? videoWidth / videoHeight
+                                          : 16 / 9,
                                       child: BetterPlayer(
                                         controller:
                                             controller!.betterPlayerController!,
                                       ),
                                     ),
-                                  ),
-                                );
-                              } else {
-                                return Center(
-                                  child: AspectRatio(
-                                    aspectRatio:
-                                        videoWidth > 0 && videoHeight > 0
-                                        ? videoWidth / videoHeight
-                                        : 16 / 9,
-                                    child: BetterPlayer(
-                                      controller:
-                                          controller!.betterPlayerController!,
-                                    ),
-                                  ),
-                                );
+                                  );
+                                }
                               }
-                            }
-                          }()
+                            }(),
+                          )
                         : const SizedBox.shrink(),
                   ),
 
@@ -704,55 +712,74 @@ class _SingleVideoScreenState extends State<SingleVideoScreen>
                     },
                   ),
 
-                  if (shouldShowVideo)
-                    Center(
-                      child: ValueListenableBuilder<bool>(
-                        valueListenable: _isPlayingNotifier,
-                        builder: (_, isPlaying, __) {
-                          return GestureDetector(
-                            onTap: () {
-                              if (!isControllerValid) return;
-                              if (!controller.isInitialized) return;
-                              try {
-                                if (isPlaying) {
-                                  controller.pause();
-                                  _isPlayingNotifier.value = false;
-                                } else {
-                                  controller.play();
-                                  _isPlayingNotifier.value = true;
-                                }
-                              } catch (_) {}
-                            },
-                            child: AnimatedOpacity(
-                              opacity: isPlaying ? 0.0 : 1.0,
-                              duration: const Duration(milliseconds: 200),
-                              child: Container(
-                                height: 50,
-                                width: 50,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      AppColors.primaryBorder.withValues(
-                                        alpha: .8,
-                                      ),
-                                      Colors.black38,
-                                    ],
-                                  ),
-                                ),
-                                child: Icon(
-                                  isPlaying ? Icons.pause : Icons.play_arrow,
-                                  size: 30,
-                                  color: AppColors.whiteText,
+                  // Center loading indicator or play/pause button
+                  ValueListenableBuilder<bool>(
+                    valueListenable: firstFrameNotifier,
+                    builder: (context, firstFrameRendered, _) {
+                      return ValueListenableBuilder<bool>(
+                        valueListenable: _isBufferingNotifier,
+                        builder: (context, isBuffering, _) {
+                          final bool isLoading =
+                              !effectivelyReady ||
+                              !firstFrameRendered ||
+                              (index == _currentIndex && isBuffering);
+
+                          if (isLoading) {
+                            return const Center(
+                              child: IgnorePointer(
+                                child: CircularProgressIndicator(
+                                  color: AppColors.primary,
                                 ),
                               ),
+                            );
+                          }
+
+                          if (!shouldShowVideo) {
+                            return const SizedBox.shrink();
+                          }
+
+                          return Center(
+                            child: ValueListenableBuilder<bool>(
+                              valueListenable: _isPlayingNotifier,
+                              builder: (_, isPlaying, __) {
+                                return GestureDetector(
+                                  onTap: () => _togglePlayPause(controller),
+                                  child: AnimatedOpacity(
+                                    opacity: isPlaying ? 0.0 : 1.0,
+                                    duration: const Duration(milliseconds: 200),
+                                    child: Container(
+                                      height: 50,
+                                      width: 50,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                          colors: [
+                                            AppColors.primaryBorder.withValues(
+                                              alpha: .8,
+                                            ),
+                                            Colors.black38,
+                                          ],
+                                        ),
+                                      ),
+                                      child: Icon(
+                                        isPlaying
+                                            ? Icons.pause
+                                            : Icons.play_arrow,
+                                        size: 30,
+                                        color: AppColors.whiteText,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
                           );
                         },
-                      ),
-                    ),
+                      );
+                    },
+                  ),
 
                   Positioned(
                     top: 0,

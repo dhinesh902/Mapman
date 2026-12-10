@@ -131,6 +131,7 @@ class OfferHistoryData {
   dynamic couponDiscount;
   dynamic totalPay;
   dynamic paymentMethod;
+  String? paymentStatus;
   String? status;
   String? createdAt;
   String? updatedAt;
@@ -145,6 +146,7 @@ class OfferHistoryData {
     this.couponDiscount,
     this.totalPay,
     this.paymentMethod,
+    this.paymentStatus,
     this.status,
     this.createdAt,
     this.updatedAt,
@@ -160,6 +162,7 @@ class OfferHistoryData {
     couponDiscount = json['couponDiscount'];
     totalPay = json['totalPay'];
     paymentMethod = json['paymentMethod'];
+    paymentStatus = json['paymentStatus'];
     status = json['status'];
     createdAt = json['createdAt'];
     updatedAt = json['updatedAt'];

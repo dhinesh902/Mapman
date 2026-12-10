@@ -138,14 +138,16 @@ class _BannersOffersState extends State<BannersOffers> {
                         SizedBox(width: 10),
                         BodyTextColors(
                           title: "Banners & Offers",
-                          fontSize: 20,
+                          fontSize: 18,
                           fontWeight: FontWeight.w600,
                           color: AppColors.whiteText,
                         ),
                         Spacer(),
                         OutlinedButton(
                           onPressed: () {
-                            _handleCreateNavigation(value);
+                            context.pushNamed(
+                              AppRoutes.bannerTransactionHistory,
+                            );
                           },
                           style: ButtonStyle(
                             side: WidgetStatePropertyAll(
@@ -157,21 +159,11 @@ class _BannersOffersState extends State<BannersOffers> {
                               ),
                             ),
                           ),
-                          child: Row(
-                            children: [
-                              SvgPicture.asset(
-                                AppIcons.create,
-                                height: 14,
-                                width: 14,
-                              ),
-                              SizedBox(width: 5),
-                              BodyTextColors(
-                                title: "Create",
-                                fontSize: 12,
-                                fontWeight: FontWeight.w400,
-                                color: AppColors.whiteText,
-                              ),
-                            ],
+                          child: BodyTextColors(
+                            title: "Banner History",
+                            fontSize: 12,
+                            fontWeight: FontWeight.w400,
+                            color: AppColors.whiteText,
                           ),
                         ),
                       ],

@@ -141,6 +141,29 @@ class ProfileController extends ChangeNotifier {
     return _upiResponse;
   }
 
+  ApiResponse<String?> _upiMyResponse = ApiResponse.initial(
+    Strings.noDataFound,
+  );
+
+  ApiResponse<String?> get upiMyResponse => _upiMyResponse;
+
+  Future<ApiResponse<String?>> getMyUpi() async {
+    _upiMyResponse = ApiResponse.loading(Strings.loading);
+    notifyListeners();
+
+    try {
+      final token = SessionManager.getToken() ?? '';
+      final response = await profileService.getMyUpi(token: token);
+      _upiMyResponse = ApiResponse.completed(
+        response[Keys.data]['upi'] as String?,
+      );
+    } catch (e) {
+      _upiMyResponse = ApiResponse.error(e.toString());
+    }
+    notifyListeners();
+    return _upiMyResponse;
+  }
+
   int _page = 1;
   bool _isFetchingMore = false;
   bool _hasMoreData = false;

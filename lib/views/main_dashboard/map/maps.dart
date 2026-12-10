@@ -206,9 +206,9 @@ class _MapsState extends State<Maps> {
     _circularMarkers.clear();
     _markersLoaded = false;
     final inputCategory =
-        homeController.searchCategory?.toLowerCase() == 'others'
-        ? 'all'
-        : (homeController.searchCategory ?? 'all');
+        (homeController.searchCategory?.isNotEmpty ?? false)
+        ? homeController.searchCategory!
+        : 'all';
     final response = await homeController.getSearchShops(input: inputCategory);
 
     if (!mounted) return;
@@ -743,6 +743,14 @@ class _MapsState extends State<Maps> {
     if (homeController.currentPage == 1 && _lastPage != 1) {
       tapNotifier.value = null;
       searchController.clear();
+      if (_lastPage != -1 &&
+          homeController.shopSearchData.status != Status.LOADING) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            getSearchShops();
+          }
+        });
+      }
     }
     _lastPage = homeController.currentPage;
 
@@ -806,7 +814,7 @@ class _MapsState extends State<Maps> {
                         (homeController.searchCategory == null ||
                             homeController.searchCategory == 'all')
                         ? 120
-                        : 10,
+                        : 120,
                     child: Column(
                       children: [
                         _zoomButton(

@@ -126,85 +126,81 @@ class _PayNowState extends State<PayNow> {
     required UpiApp app,
     required String upiId,
     required String payeeName,
-    required String amount,
+    required double amount,
     String transactionNote = 'Payment',
   }) async {
-    final encodedPn = Uri.encodeComponent(payeeName);
-    final encodedTn = Uri.encodeComponent(transactionNote);
-    final numAmount = double.tryParse(amount)?.toStringAsFixed(2) ?? amount;
-
-    // 1. Build app-specific candidate URIs (deep-link and standard format)
-    final List<String> urlCandidates = [];
-    switch (app) {
-      case UpiApp.googlePay:
-        final scheme = defaultTargetPlatform == TargetPlatform.iOS
-            ? 'gpay'
-            : 'tez';
-        urlCandidates.add(
-          '$scheme://upi/pay?pa=$upiId&pn=$encodedPn&am=$numAmount&cu=INR&tn=$encodedTn',
-        );
-        break;
-      case UpiApp.phonePe:
-        // PhonePe uses phonepe://pay?pa=...
-        urlCandidates.add(
-          'phonepe://pay?pa=$upiId&pn=$encodedPn&am=$numAmount&cu=INR&tn=$encodedTn',
-        );
-        urlCandidates.add(
-          'phonepe://upi/pay?pa=$upiId&pn=$encodedPn&am=$numAmount&cu=INR&tn=$encodedTn',
-        );
-        break;
-      case UpiApp.paytm:
-        // Paytm uses paytmmp://pay?pa=...
-        urlCandidates.add(
-          'paytmmp://pay?pa=$upiId&pn=$encodedPn&am=$numAmount&cu=INR&tn=$encodedTn',
-        );
-        urlCandidates.add(
-          'paytmmp://upi/pay?pa=$upiId&pn=$encodedPn&am=$numAmount&cu=INR&tn=$encodedTn',
-        );
-        break;
-    }
-
-    // Generic UPI fallback
-    urlCandidates.add(
-      'upi://pay?pa=$upiId&pn=$encodedPn&am=$numAmount&cu=INR&tn=$encodedTn',
-    );
-
-    // 2. Launch the external app with fallback
     try {
-      bool launched = false;
-      for (final candidate in urlCandidates) {
-        final uri = Uri.parse(candidate);
-        if (await canLaunchUrl(uri)) {
-          final res = await launchUrl(
-            uri,
-            mode: LaunchMode.externalApplication,
-          );
-          if (res) {
-            launched = true;
-            break;
-          }
-        }
-      }
-
-      if (!launched) {
-        if (mounted) {
-          CustomToast.show(
-            context,
-            title:
-                'Could not launch ${_getAppName(app)}. Please ensure the app is installed.',
-          );
-        }
-      }
-    } catch (e) {
-      if (mounted) {
+      // Validate payment amount
+      if (!amount.isFinite || amount <= 0) {
         CustomToast.show(
           context,
-          title: 'Unable to open ${_getAppName(app)}: $e',
+          title: 'Please enter a valid payment amount.',
+        );
+        return;
+      }
+
+      if (upiId.trim().isEmpty || payeeName.trim().isEmpty) {
+        CustomToast.show(
+          context,
+          title: 'Please enter valid UPI details.',
+        );
+        return;
+      }
+
+      // Select UPI app scheme
+      String baseUrl;
+
+      switch (app) {
+        case UpiApp.googlePay:
+          baseUrl = 'tez://upi/pay';
+          break;
+
+        case UpiApp.phonePe:
+          baseUrl = 'phonepe://pay';
+          break;
+
+        case UpiApp.paytm:
+          baseUrl = 'paytmmp://pay';
+          break;
+      }
+
+      // Build payment URI
+      final Uri paymentUri = Uri.parse(baseUrl).replace(
+        queryParameters: {
+          'pa': upiId.trim(),
+          'pn': payeeName.trim(),
+          'am': amount.toStringAsFixed(2),
+          'cu': 'INR',
+          'tn': transactionNote,
+        },
+      );
+
+      // Launch selected UPI application
+      final bool launched = await launchUrl(
+        paymentUri,
+        mode: LaunchMode.externalApplication,
+      );
+
+      if (!mounted) return;
+
+      if (!launched) {
+        CustomToast.show(
+          context,
+          title: 'Unable to open ${_getAppName(app)}. '
+              'Please check whether the app is installed.',
         );
       }
+    } catch (e) {
+      if (!mounted) return;
+
+      debugPrint('UPI Payment Error: $e');
+
+      CustomToast.show(
+        context,
+        title: 'Unable to open ${_getAppName(app)}.',
+      );
     }
   }
-
   @override
   Widget build(BuildContext context) {
     offerController = context.watch<OfferController>();
@@ -532,7 +528,7 @@ class _PayNowState extends State<PayNow> {
                             app: _selectedUpiApp,
                             upiId: payeeUpi,
                             payeeName: payeeName,
-                            amount: totalPay.toStringAsFixed(2),
+                            amount: totalPay.toDouble(),
                           );
                         } else {
                           CustomToast.show(context, title: res.message ?? '');

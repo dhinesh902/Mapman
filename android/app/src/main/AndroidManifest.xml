@@ -8,7 +8,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -39,19 +39,24 @@
         <intent>
             <action android:name="android.support.customtabs.action.CustomTabsService" />
         </intent>
-        <package android:name="com.google.android.apps.nbu.paisa.user" /> <package android:name="com.phonepe.app" /> <package android:name="net.one97.paytm" /> <intent>
-        <action android:name="android.intent.action.VIEW" />
-        <data android:scheme="upi" />
-    </intent>
+
+        <package android:name="com.google.android.apps.nbu.paisa.user" />
+        <package android:name="com.phonepe.app" />
+        <package android:name="net.one97.paytm" />
+
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="upi" />
+        </intent>
     </queries>
 
     <application
         android:name="${applicationName}"
-        android:icon="@mipmap/launcher_icon"
         android:hardwareAccelerated="true"
+        android:icon="@mipmap/launcher_icon"
+        android:label="MapMan"
         android:largeHeap="true"
-        android:usesCleartextTraffic="true"
-        android:label="MapMan">
+        android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
@@ -68,6 +73,7 @@
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
                 android:resource="@style/NormalTheme" />
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -75,11 +81,14 @@
 
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
+
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <!-- Replace with your actual domain details -->
-                <data android:scheme="http" android:host="example.com" />
+                <data
+                    android:host="example.com"
+                    android:scheme="http" />
                 <data android:scheme="https" />
             </intent-filter>
         </activity>
@@ -98,7 +107,7 @@
             android:value="AIzaSyD5DDgkqYerJpBqwE2PVU-WVRQAs8ujfbw" />
         <meta-data
             android:name="flutter_deeplinking_enabled"
-            android:value="true"/>
+            android:value="true" />
 
 
     </application>

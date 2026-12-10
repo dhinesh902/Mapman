@@ -546,10 +546,10 @@ class _HomeState extends State<Home> {
 
                                   return GestureDetector(
                                     onTap: () {
-                                      homeController.setCurrentPage = 1;
-                                      homeController.setIsShowAddNearBy = true;
                                       homeController.setSearchCategory =
                                           categoryName;
+                                      homeController.setIsShowAddNearBy = true;
+                                      homeController.setCurrentPage = 1;
                                     },
                                     child: Container(
                                       decoration: BoxDecoration(
@@ -696,7 +696,7 @@ class _HomeState extends State<Home> {
                               SliverToBoxAdapter(
                                 child: ShopBannersSlider(
                                   shopBanners: shopBanners,
-                                  height: 195,
+                                  height: 185,
                                 ),
                               ),
                               SliverToBoxAdapter(child: SizedBox(height: 40)),
@@ -1355,12 +1355,12 @@ class _ShopBannersSliderState extends State<ShopBannersSlider> {
         CarouselSlider(
           items: widget.shopBanners.map((banner) {
             final int shopId = banner.shopId ?? 0;
-            final shopNameColor = _parseColor(banner.headerColor, Colors.white);
-            final headerColor = _parseColor(banner.fontColor, Colors.white);
+            final shopNameColor = _parseColor(banner.headerColor, AppColors.whiteText);
+            final headerColor = _parseColor(banner.fontColor, AppColors.whiteText);
 
             final descColor = _parseColor(
               banner.fontColor,
-              Colors.white.withValues(alpha: 0.92),
+              AppColors.whiteText.withValues(alpha: 0.92),
             );
 
             final btnBgGradient = _parseGradient(

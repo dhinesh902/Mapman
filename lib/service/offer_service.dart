@@ -398,4 +398,128 @@ class OfferService extends ApiRoutes {
       throw ExceptionHandler.handleApiException(e);
     }
   }
+
+  Future<Map<String, dynamic>> getShopOfferCouponHistory({
+    required String token,
+    required int shopId,
+  }) async {
+    try {
+      final response = await dio.post(
+        ApiRoutes.shopOfferCouponHistory,
+        options: headerWithToken(token),
+        data: {'shopId': shopId},
+      );
+      return response.data;
+    } on DioException catch (e) {
+      throw ExceptionHandler.handleApiException(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> updateOfferCouponPaymentStatus({
+    required String token,
+    required int historyId,
+    required int shopId,
+    required String paymentStatus,
+  }) async {
+    try {
+      final response = await dio.post(
+        ApiRoutes.offerCouponPaymentStatus,
+        options: headerWithToken(token),
+        data: {
+          "historyId": historyId,
+          "shopId": shopId,
+          "paymentStatus": paymentStatus,
+        },
+      );
+      return response.data;
+    } on DioException catch (e) {
+      throw ExceptionHandler.handleApiException(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> payShopBannerFee({
+    required String token,
+    required int chargeId,
+    required int shopId,
+    required List<String> bannerSchedule,
+  }) async {
+    try {
+      final response = await dio.post(
+        ApiRoutes.payShopBannerFee,
+        options: headerWithToken(token),
+        data: {
+          "chargeId": chargeId,
+          "shopId": shopId,
+          "bannerSchedule": bannerSchedule,
+        },
+      );
+      return response.data;
+    } on DioException catch (e) {
+      throw ExceptionHandler.handleApiException(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> verifyShopBannerFee({
+    required String token,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    try {
+      final response = await dio.post(
+        ApiRoutes.verifyShopBannerFee,
+        options: headerWithToken(token),
+        data: {
+          "razorpayOrderId": razorpayOrderId,
+          "razorpayPaymentId": razorpayPaymentId,
+          "razorpaySignature": razorpaySignature,
+        },
+      );
+      return response.data;
+    } on DioException catch (e) {
+      throw ExceptionHandler.handleApiException(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> getBannerFeeTransactionHistory({
+    required String token,
+  }) async {
+    try {
+      final response = await dio.get(
+        ApiRoutes.bannerFeeTransactionHistory,
+        options: headerWithToken(token),
+      );
+      return response.data;
+    } on DioException catch (e) {
+      throw ExceptionHandler.handleApiException(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> generateBannerInvoice({
+    required String token,
+    required int bannerPaymentLog,
+  }) async {
+    try {
+      final response = await dio.post(
+        ApiRoutes.generateBannerInvoice,
+        options: headerWithToken(token),
+        data: {"bannerPaymentLog": bannerPaymentLog},
+      );
+      return response.data;
+    } on DioException catch (e) {
+      throw ExceptionHandler.handleApiException(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> fetchBannerFee({required String token}) async {
+    try {
+      final response = await dio.get(
+        ApiRoutes.fetchBannerFee,
+        options: headerWithToken(token),
+      );
+      return response.data;
+    } on DioException catch (e) {
+      throw ExceptionHandler.handleApiException(e);
+    }
+  }
 }

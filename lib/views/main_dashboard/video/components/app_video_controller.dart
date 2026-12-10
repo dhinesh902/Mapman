@@ -96,6 +96,15 @@ class AppVideoController {
     }
   }
 
+  bool get isBuffering {
+    if (isIOS) {
+      return videoPlayerController?.value.isBuffering ?? false;
+    } else {
+      return betterPlayerController?.videoPlayerController?.value.isBuffering ??
+          false;
+    }
+  }
+
   Duration get position {
     if (isIOS) {
       return videoPlayerController?.value.position ?? Duration.zero;
@@ -176,5 +185,6 @@ class AppVideoController {
     } else {
       betterPlayerController?.dispose(forceDispose: true);
     }
+    
   }
 }

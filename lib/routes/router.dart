@@ -13,8 +13,10 @@ import 'package:mapman/views/auth_screens/onboard.dart';
 import 'package:mapman/views/auth_screens/splash.dart';
 import 'package:mapman/model/offers_model.dart';
 import 'package:mapman/views/main_dashboard/profile/banner_offers/banner_schedule.dart';
+import 'package:mapman/views/main_dashboard/profile/banner_offers/banner_transaction_history.dart';
 import 'package:mapman/views/main_dashboard/profile/banner_offers/banners_offers.dart';
 import 'package:mapman/views/main_dashboard/profile/banner_offers/create_make_your_banner.dart';
+import 'package:mapman/views/main_dashboard/profile/banner_offers/invoice_pdf.dart';
 import 'package:mapman/views/main_dashboard/profile/banner_offers/make_your_banner.dart';
 import 'package:mapman/views/main_dashboard/profile/banner_offers/make_your_offer.dart';
 import 'package:mapman/views/main_dashboard/profile/banner_offers/select_banners.dart';
@@ -28,6 +30,7 @@ import 'package:mapman/views/main_dashboard/home/saved_videos.dart';
 import 'package:mapman/views/main_dashboard/main_dashboard.dart';
 import 'package:mapman/views/main_dashboard/map/maps.dart';
 import 'package:mapman/views/main_dashboard/profile/profile.dart';
+import 'package:mapman/views/main_dashboard/profile/shop_detail/shop_transaction_history.dart';
 import 'package:mapman/views/main_dashboard/profile/shop_detail/view_coupons.dart';
 import 'package:mapman/views/main_dashboard/video/videos.dart';
 import 'package:mapman/views/main_dashboard/notification/notification_settings.dart';
@@ -382,6 +385,19 @@ class AppRouter {
                 name: AppRoutes.bannerSchedule,
                 builder: (context, state) => BannerSchedule(),
               ),
+              GoRoute(
+                path: 'banner_transaction_history',
+                name: AppRoutes.bannerTransactionHistory,
+                builder: (context, state) => BannerTransactionHistory(),
+                routes: [
+                  GoRoute(
+                    path: 'invoice_pdf',
+                    name: AppRoutes.invoicePdf,
+                    builder: (context, state) =>
+                        InvoicePdf(pdfUrl: state.extra as String),
+                  ),
+                ],
+              ),
             ],
           ),
         ],
@@ -437,6 +453,13 @@ class AppRouter {
             builder: (context, state) {
               final shopDetail = state.extra as ShopDetailData;
               return EditShopDetail(shopDetailData: shopDetail);
+            },
+          ),
+          GoRoute(
+            path: 'shop_transaction_history',
+            name: AppRoutes.shopTransactionHistory,
+            builder: (context, state) {
+              return ShopTransactionHistory(shopId: state.extra as int);
             },
           ),
         ],

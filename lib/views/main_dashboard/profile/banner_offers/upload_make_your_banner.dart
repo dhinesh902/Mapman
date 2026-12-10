@@ -21,6 +21,11 @@ import 'package:mapman/utils/constants/enums.dart';
 import 'package:mapman/controller/profile_controller.dart';
 import 'package:mapman/model/shop_detail_model.dart';
 import 'package:mapman/routes/api_routes.dart';
+import 'package:mapman/utils/storage/session_manager.dart';
+import 'package:mapman/views/main_dashboard/profile/banner_offers/create_make_your_banner.dart';
+import 'package:mapman/views/widgets/custom_dialogues.dart';
+import 'package:razorpay_flutter/razorpay_flutter.dart';
+import 'dart:ui' as ui;
 
 class UploadMakeYourBanner extends StatefulWidget {
   final BannerData? banner;
@@ -41,13 +46,22 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
   final ValueNotifier<DateTime?> focusedDateNotifier = ValueNotifier(null);
   late OfferController offerController;
   late ProfileController profileController;
+  late Razorpay _razorpay;
+  BannerData? _pendingBannerData;
+  String? _pendingRazorpayOrderId;
 
   @override
   void initState() {
     super.initState();
     offerController = context.read<OfferController>();
     profileController = context.read<ProfileController>();
+    _razorpay = Razorpay();
+    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
+    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
+    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      CategoryDialogue.showBannerTermsDialog(context);
+      offerController.fetchBannerFee();
       final res = await profileController.getShopList();
       if (res.status == Status.COMPLETED &&
           res.data != null &&
@@ -67,12 +81,124 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
 
   @override
   void dispose() {
+    _razorpay.clear();
     profileImageNotifier.dispose();
     proceedToPaymentNotifier.dispose();
     selectedShopNotifier.dispose();
     selectedDatesNotifier.dispose();
     focusedDateNotifier.dispose();
     super.dispose();
+  }
+
+  Future<void> _startBannerPayment(BannerData bannerData) async {
+    CustomDialogues.showLoadingDialogue(context);
+    final feeResponse = await offerController.payShopBannerFee(
+      chargeId: offerController.bannerChargeData.data?.id ?? 1,
+      shopId: bannerData.shopId ?? 0,
+      bannerSchedule: bannerData.bannerSchedule ?? [],
+    );
+    if (!mounted) return;
+    Navigator.pop(context);
+
+    if (feeResponse.status == Status.COMPLETED &&
+        feeResponse.data?.razorpayId != null) {
+      _pendingBannerData = bannerData;
+      _pendingRazorpayOrderId = feeResponse.data!.razorpayId;
+
+      final options = {
+        'key': 'rzp_test_U9mq9xq0KrgqmT',
+        'amount': (feeResponse.data!.price ?? 0) * 100,
+        'order_id': feeResponse.data!.razorpayId,
+        'currency': 'INR',
+        'name': 'MapMan',
+        'description': 'Shop Banner Fee',
+        'prefill': {
+          'contact': SessionManager.getMobile() ?? '',
+          'email': SessionManager.getEmail() ?? '',
+        },
+      };
+      try {
+        _razorpay.open(options);
+      } catch (e) {
+        CustomToast.show(context, title: e.toString(), isError: true);
+      }
+    } else {
+      CustomToast.show(
+        context,
+        title: feeResponse.message ?? 'Failed to initiate payment',
+        isError: true,
+      );
+    }
+  }
+
+  Future<void> _handlePaymentSuccess(PaymentSuccessResponse response) async {
+    if (!mounted || _pendingBannerData == null) return;
+    final bannerData = _pendingBannerData!;
+
+    CustomDialogues.showLoadingDialogue(context);
+    final verifyResponse = await offerController.verifyShopBannerFee(
+      razorpayOrderId: response.orderId ?? _pendingRazorpayOrderId ?? '',
+      razorpayPaymentId: response.paymentId ?? '',
+      razorpaySignature: response.signature ?? '',
+    );
+    if (!mounted) return;
+
+    if (verifyResponse.status != Status.COMPLETED) {
+      Navigator.pop(context);
+      CustomToast.show(
+        context,
+        title: verifyResponse.message ?? 'Payment verification failed',
+        isError: true,
+      );
+      return;
+    }
+
+    final bannerResponse = await offerController.manageBannerImage(
+      banner: bannerData,
+    );
+    if (!mounted) return;
+    Navigator.pop(context);
+
+    if (bannerResponse.status == Status.COMPLETED) {
+      _pendingBannerData = null;
+      _pendingRazorpayOrderId = null;
+      context.read<HomeController>().getHome();
+      offerController.getShopBanners(shopId: bannerData.shopId ?? 0);
+
+      CustomToast.show(
+        context,
+        title: widget.banner != null
+            ? "Banner updated successfully"
+            : "Banner created successfully",
+      );
+      Navigator.pop(context);
+      if (widget.banner == null) {
+        Navigator.pop(context);
+      }
+    } else {
+      CustomToast.show(
+        context,
+        title: bannerResponse.message ?? "",
+        isError: true,
+      );
+    }
+  }
+
+  void _handlePaymentError(PaymentFailureResponse response) {
+    if (!mounted) return;
+    CustomToast.show(
+      context,
+      title: response.message ?? 'Payment failed',
+      isError: true,
+    );
+  }
+
+  void _handleExternalWallet(ExternalWalletResponse response) {
+    if (!mounted) return;
+    CustomToast.show(
+      context,
+      title: 'External Wallet: ${response.walletName ?? ''}',
+    );
   }
 
   @override
@@ -98,17 +224,7 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
                         const SizedBox(height: 20),
                         GestureDetector(
                           onTap: () {
-                            CustomImagePicker.showImagePicker(
-                              context,
-                              cameraOnTap: () {
-                                _pickImage(ImageSource.camera);
-                                Navigator.pop(context);
-                              },
-                              galleryOnTap: () {
-                                _pickImage(ImageSource.gallery);
-                                Navigator.pop(context);
-                              },
-                            );
+                            _pickImage(ImageSource.gallery);
                           },
                           child: GradientDashedBorderContainer(
                             borderRadius: 10,
@@ -431,24 +547,38 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
                             );
                           },
                         ),
-                        const SizedBox(height: 20),
-
+                        const SizedBox(height: 16),
+                        ValueListenableBuilder<List<DateTime>>(
+                          valueListenable: selectedDatesNotifier,
+                          builder: (context, selectedDates, _) {
+                            return BannerFeeSummaryCard(
+                              chargeData: offerController.bannerChargeData.data,
+                              isLoading:
+                                  offerController.bannerChargeData.status ==
+                                  Status.LOADING,
+                              selectedDays: selectedDates.length,
+                            );
+                          },
+                        ),
                         const SizedBox(height: 20),
 
                         offerController.apiResponse.status == Status.LOADING
                             ? ButtonProgressBar()
                             : CustomFullButton(
-                                title: "Upload",
+                                title: "Pay now",
                                 color:
                                     ((image != null || widget.banner != null) &&
-                                        selectedShopNotifier.value != null)
+                                        selectedShopNotifier.value != null &&
+                                        selectedDatesNotifier.value.isNotEmpty)
                                     ? AppColors.primary
                                     : AppColors.bgGrey,
                                 isDialogue: true,
                                 onTap:
                                     ((image == null && widget.banner == null) ||
-                                        selectedShopNotifier.value == null)
-                                    ? () {
+                                        selectedShopNotifier.value == null ||
+                                        selectedDatesNotifier.value.isEmpty)
+                                    ? () {}
+                                    : () async {
                                         if (image == null &&
                                             widget.banner == null) {
                                           CustomToast.show(
@@ -464,8 +594,6 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
                                             isError: true,
                                           );
                                         }
-                                      }
-                                    : () async {
                                         List<String> finalDatesToSend = [];
                                         for (var d
                                             in selectedDatesNotifier.value) {
@@ -482,57 +610,18 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
                                           );
                                           return;
                                         }
-                                        final response = await offerController
-                                            .manageBannerImage(
-                                              banner: BannerData(
-                                                image: image,
-                                                type: widget.banner != null
-                                                    ? "update"
-                                                    : "add",
-                                                bannerType: "image",
-                                                shopId: selectedShopNotifier
-                                                    .value!
-                                                    .id,
-                                                id: widget.banner?.id ?? 0,
-                                                bannerSchedule:
-                                                    finalDatesToSend.isNotEmpty
-                                                    ? finalDatesToSend
-                                                    : null,
-                                              ),
-                                            );
-
-                                        if (!context.mounted) return;
-
-                                        if (response.status ==
-                                            Status.COMPLETED) {
-                                          context
-                                              .read<HomeController>()
-                                              .getHome();
-                                          offerController.getShopBanners(
-                                            shopId:
-                                                selectedShopNotifier
-                                                    .value!
-                                                    .id ??
-                                                0,
-                                          );
-
-                                          CustomToast.show(
-                                            context,
-                                            title: widget.banner != null
-                                                ? "Banner updated successfully"
-                                                : "Banner created successfully",
-                                          );
-                                          Navigator.pop(context);
-                                          if (widget.banner == null) {
-                                            Navigator.pop(context);
-                                          }
-                                        } else {
-                                          CustomToast.show(
-                                            context,
-                                            title: response.message ?? "",
-                                            isError: true,
-                                          );
-                                        }
+                                        final bannerData = BannerData(
+                                          image: image,
+                                          type: widget.banner != null
+                                              ? "update"
+                                              : "add",
+                                          bannerType: "image",
+                                          shopId:
+                                              selectedShopNotifier.value!.id,
+                                          id: widget.banner?.id ?? 0,
+                                          bannerSchedule: finalDatesToSend,
+                                        );
+                                        await _startBannerPayment(bannerData);
                                       },
                               ),
                       ],
@@ -552,9 +641,30 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
     try {
       final pickedFile = await picker.pickImage(source: source);
       if (pickedFile != null) {
-        final croppedFile = await CustomImageCropper.cropImage(pickedFile.path);
-        if (croppedFile != null) {
-          profileImageNotifier.value = File(croppedFile.path);
+        final bytes = await pickedFile.readAsBytes();
+        final ui.Image decodedImage = await decodeImageFromList(bytes);
+
+        final int width = decodedImage.width;
+        final int height = decodedImage.height;
+
+        final double aspectRatio = width / height;
+
+        const double targetRatio = 2.0;
+        const double tolerance = 0.05;
+
+        final bool isTwoToOne = (aspectRatio - targetRatio).abs() <= tolerance;
+
+        if (isTwoToOne) {
+          debugPrint('Valid 2:1 image! ($width x $height)');
+          profileImageNotifier.value = File(pickedFile.path);
+        } else {
+          if (!mounted) return;
+          CustomToast.show(
+            context,
+            title:
+                'Invalid ratio: ${aspectRatio.toStringAsFixed(2)}. Expected 2:1.',
+            isError: true,
+          );
         }
       }
     } catch (e) {

@@ -8,6 +8,7 @@ import 'package:mapman/utils/constants/images.dart';
 import 'package:mapman/utils/constants/text_styles.dart';
 import 'package:mapman/utils/extensions/string_extensions.dart';
 import 'package:mapman/views/widgets/action_bar.dart';
+import 'package:mapman/views/widgets/add_upi_bottomsheet.dart';
 import 'package:mapman/views/widgets/custom_buttons.dart';
 import 'package:mapman/views/widgets/custom_containers.dart';
 import 'package:mapman/views/widgets/custom_safearea.dart';
@@ -41,7 +42,28 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
     return CustomSafeArea(
       child: Scaffold(
         backgroundColor: AppColors.scaffoldBackgroundDark,
-        appBar: const ActionBar(title: 'Transaction History'),
+        appBar: ActionBar(
+          title: 'Transaction History',
+          action: InkWell(
+            onTap: () {
+              AddUpiBottomSheet.showAddUpiBottomSheet(context: context);
+            },
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                color: AppColors.primary,
+              ),
+              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              margin: EdgeInsets.only(right: 10),
+              child: BodyTextColors(
+                title: 'Add UPI',
+                fontSize: 14,
+                color: AppColors.white,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
         body: RefreshIndicator(
           onRefresh: _refresh,
           color: AppColors.primary,
@@ -102,10 +124,12 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
                     itemBuilder: (context, index) {
                       final item = allTransactions[index];
                       final List<Color> colors = Colors.primaries;
-                      return _TransactionCard(
+                      return TransactionCard(
                         transaction: item,
                         color: colors[index % colors.length],
                         onTap: () => _showTransactionDetail(context, item),
+                        onNotPaidTap: null,
+                        onPaidTap: null,
                       );
                     },
                   );
@@ -159,7 +183,6 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                   ),
-                  _StatusBadge(status: item.status),
                 ],
               ),
               const SizedBox(height: 15),
@@ -187,7 +210,7 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
               ),
               const SizedBox(height: 15),
               if (item.id != null)
-                _DetailRow(
+                DetailRow(
                   label: 'Order ID',
                   value: '${item.id}',
                   trailing: InkWell(
@@ -207,36 +230,36 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
                     ),
                   ),
                 ),
-              _DetailRow(label: 'Shop Name', value: shopName),
+              DetailRow(label: 'Shop Name', value: shopName),
               if (item.offerCouponCode != null &&
                   item.offerCouponCode!.trim().isNotEmpty)
-                _DetailRow(
+                DetailRow(
                   label: 'Coupon Applied',
                   value: item.offerCouponCode!.trim(),
                 ),
               if (item.amount != null)
-                _DetailRow(
+                DetailRow(
                   label: 'Original Amount',
                   value: '₹${item.amount!.toStringAsFixed(0)}',
                 ),
               if (discount > 0)
-                _DetailRow(
+                DetailRow(
                   label: 'Coupon Discount',
                   value: '- ₹${discount.toStringAsFixed(0)}',
                 ),
-              _DetailRow(
+              DetailRow(
                 label: 'Total Payable',
                 value: '₹${totalPay.toStringAsFixed(0)}',
               ),
-              _DetailRow(
-                label: 'Payment Method',
-                value: _formatPaymentMethod(item.paymentMethod),
-              ),
-              _DetailRow(
+              DetailRow(label: 'Payment Method', value: item.paymentMethod),
+              DetailRow(
                 label: 'Status',
-                value: (item.status ?? 'Success').capitalize(),
+                value: (item.paymentStatus ?? 'Success').capitalize(),
+                valueColor: paymentStatusColor(
+                  item.paymentStatus?.capitalize() ?? '',
+                ),
               ),
-              _DetailRow(
+              DetailRow(
                 label: 'Date & Time',
                 value: item.createdAt?.capitalize() ?? '-',
               ),
@@ -255,28 +278,60 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
       },
     );
   }
+
+  Color paymentStatusColor(String status) {
+    switch (status) {
+      case "Pending":
+        return Colors.orange;
+      case "Paid":
+        return GenericColors.darkGreen;
+      default:
+        return GenericColors.darkRed;
+    }
+  }
 }
 
-String _formatPaymentMethod(dynamic method) {
-  if (method == null) return 'UPI';
-  final str = method.toString().trim();
-  if (str == '1') return 'UPI';
-  if (str == '2') return 'Card';
-  if (str == '3') return 'Net Banking';
-  if (str.isEmpty) return 'UPI';
-  return str.toUpperCase();
-}
-
-class _TransactionCard extends StatelessWidget {
-  const _TransactionCard({
+class TransactionCard extends StatelessWidget {
+  const TransactionCard({
+    super.key,
     required this.transaction,
     required this.onTap,
     required this.color,
+    this.onNotPaidTap,
+    this.onPaidTap,
   });
 
   final OfferHistoryData transaction;
   final VoidCallback onTap;
   final Color color;
+  final VoidCallback? onNotPaidTap;
+  final VoidCallback? onPaidTap;
+
+  Color _statusColor(String s) {
+    switch (s) {
+      case 'paid':
+      case 'success':
+      case 'completed':
+        return GenericColors.darkGreen;
+      case 'pending':
+        return Colors.orange.shade700;
+      default:
+        return GenericColors.darkRed;
+    }
+  }
+
+  IconData _statusIcon(String s) {
+    switch (s) {
+      case 'paid':
+      case 'success':
+      case 'completed':
+        return Icons.check_circle_rounded;
+      case 'pending':
+        return Icons.schedule_rounded;
+      default:
+        return Icons.cancel_rounded;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -285,250 +340,395 @@ class _TransactionCard extends StatelessWidget {
     final num paidAmount = transaction.totalPay ?? transaction.amount ?? 0;
     final num discount = transaction.couponDiscount ?? 0;
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 5),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(15),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.darkGrey.withValues(alpha: 0.045),
-              blurRadius: 18,
-              offset: const Offset(0, 5),
-            ),
-          ],
+    final bool hasCoupon =
+        transaction.offerCouponCode?.trim().isNotEmpty ?? false;
+    final String paymentInfo = hasCoupon
+        ? transaction.offerCouponCode!.trim()
+        : (transaction.paymentMethod ?? '').trim();
+
+    final String rawStatus = (transaction.paymentStatus ?? '').trim();
+    final String statusKey = rawStatus.toLowerCase();
+    final Color statusColor = _statusColor(statusKey);
+    final bool hasActions = onNotPaidTap != null || onPaidTap != null;
+
+    // Footer info tiles (only the ones that have data).
+    final List<Widget> infoTiles = [
+      if (paymentInfo.isNotEmpty)
+        _InfoTile(
+          icon: hasCoupon
+              ? Icons.local_offer_outlined
+              : Icons.account_balance_wallet_outlined,
+          label: hasCoupon ? 'COUPON' : 'PAID VIA',
+          value: paymentInfo,
         ),
-        child: Column(
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Container(
-                  height: 42,
-                  width: 42,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        color.withValues(alpha: .12),
-                        color.withValues(alpha: .04),
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: color.withValues(alpha: .4)),
-                  ),
-                  child: BodyTextColors(
-                    title: initial,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: color,
-                  ),
-                ),
+      if (transaction.id != null)
+        _InfoTile(
+          icon: Icons.info,
+          label: 'TXN ID',
+          value: '${transaction.id}',
+        ),
+      if (discount > 0)
+        _InfoTile(
+          icon: Icons.savings_outlined,
+          label: 'YOU SAVED',
+          value: '₹${discount.toStringAsFixed(0)}',
+          valueColor: GenericColors.darkGreen,
+        ),
+    ];
 
-                const SizedBox(width: 14),
-
-                // Name and Payment Details
-                Expanded(
+    return Container(
+      height: hasActions ? 220 : 170,
+      decoration: BoxDecoration(
+        color: AppColors.whiteText,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.couponTextDark.withValues(alpha: 0.05),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      HeaderTextBlack(
-                        title: name.capitalize(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      const SizedBox(height: 5),
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Flexible(
-                            child: BodyTextHint(
-                              title: transaction.createdAt?.capitalize() ?? '',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w400,
+                          Container(
+                            height: 40,
+                            width: 40,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              color: AppColors.scaffoldBackgroundDark,
+                            ),
+                            child: HeaderTextBlack(
+                              title: initial,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            child: Container(
-                              height: 3,
-                              width: 3,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFCBD5E1),
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          ),
-                          Flexible(
-                            child: BodyTextHint(
-                              title:
-                                  (transaction.offerCouponCode != null &&
-                                      transaction.offerCouponCode!
-                                          .trim()
-                                          .isNotEmpty)
-                                  ? transaction.offerCouponCode!.trim()
-                                  : _formatPaymentMethod(
-                                      transaction.paymentMethod,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                HeaderTextBlack(
+                                  title: name.isNotEmpty
+                                      ? name.capitalize()
+                                      : 'Transaction',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                const SizedBox(height: 4),
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.calendar_today_outlined,
+                                      size: 11,
+                                      color: AppColors.couponTextMuted,
                                     ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: BodyTextColors(
+                                        title: transaction.createdAt ?? '',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w400,
+                                        color: AppColors.couponTextMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
+                          ),
+                          const SizedBox(width: 10),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              BodyTextColors(
+                                title: '₹${paidAmount.toStringAsFixed(0)}',
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.couponTextDark,
+                              ),
+                              if (rawStatus.isNotEmpty) ...[
+                                const SizedBox(height: 5),
+                                Container(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    6,
+                                    3,
+                                    9,
+                                    3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: statusColor.withValues(alpha: 0.10),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        _statusIcon(statusKey),
+                                        size: 12,
+                                        color: statusColor,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      BodyTextColors(
+                                        title: rawStatus.capitalize(),
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: statusColor,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ],
                       ),
+
+                      // ── Receipt-style details strip ──
+                      if (infoTiles.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        const _DashedDivider(),
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF7F9FC),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (int i = 0; i < infoTiles.length; i++) ...[
+                                if (i > 0)
+                                  Container(
+                                    width: 1,
+                                    height: 28,
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                    ),
+                                    color: const Color(0xFFE3E8EF),
+                                  ),
+                                Expanded(child: infoTiles[i]),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+
+                      // ── Actions ──
+                      if (hasActions) ...[
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            if (onNotPaidTap != null)
+                              Expanded(
+                                child: _ActionButton(
+                                  label: 'Not Paid',
+                                  icon: Icons.close_rounded,
+                                  onTap: onNotPaidTap!,
+                                  filled: false,
+                                ),
+                              ),
+                            if (onNotPaidTap != null && onPaidTap != null)
+                              const SizedBox(width: 10),
+                            if (onPaidTap != null)
+                              Expanded(
+                                child: _ActionButton(
+                                  label: 'Paid',
+                                  icon: Icons.check_rounded,
+                                  onTap: onPaidTap!,
+                                  filled: true,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
-
-                const SizedBox(width: 10),
-
-                // Amount and Status
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    BodyTextColors(
-                      title: '₹${paidAmount.toStringAsFixed(0)}',
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: GenericColors.darkGreen,
-                    ),
-                    const SizedBox(height: 6),
-                    _StatusBadge(status: transaction.status),
-                  ],
-                ),
-              ],
-            ),
-
-            // Additional Transaction / Offer Information
-            if (transaction.id != null || discount > 0) ...[
-              const SizedBox(height: 12),
-              const Divider(height: 1, thickness: 1, color: Color(0xFFEDF0F5)),
-              const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  if (transaction.id != null)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        BodyTextHint(
-                          title: 'Transaction Id : ',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                        ),
-                        HeaderTextPrimary(
-                          title: '${transaction.id}',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ],
-                    ),
-                  if (discount > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.green.shade50,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: BodyTextColors(
-                        title: 'Saved ₹${discount.toStringAsFixed(0)}',
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: GenericColors.darkGreen,
-                      ),
-                    )
-                  else if (transaction.amount != null &&
-                      transaction.totalPay != null &&
-                      transaction.amount != transaction.totalPay)
-                    BodyTextHint(
-                      title: 'Bill: ₹${transaction.amount}',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w400,
-                    ),
-                ],
               ),
             ],
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({this.status});
+/// Small label + value block used in the receipt strip.
+class _InfoTile extends StatelessWidget {
+  const _InfoTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.valueColor,
+  });
 
-  final String? status;
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {
-    final normalized = status?.toLowerCase() ?? 'success';
-    Color bg;
-    Color fg;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 11, color: AppColors.couponTextSubtle),
+            const SizedBox(width: 4),
+            Flexible(
+              child: BodyTextColors(
+                title: label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                fontSize: 9.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.couponTextSubtle,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        BodyTextColors(
+          title: value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          color: valueColor ?? AppColors.couponTextSlate,
+        ),
+      ],
+    );
+  }
+}
 
-    switch (normalized) {
-      case 'processed':
-      case 'success':
-      case 'completed':
-        bg = GenericColors.darkGreen.withValues(alpha: 0.12);
-        fg = GenericColors.darkGreen;
-        break;
-      case 'failed':
-      case 'rejected':
-        bg = Colors.red.shade50;
-        fg = Colors.red.shade700;
-        break;
-      case 'pending':
-      case 'processing':
-      default:
-        bg = Colors.orange.shade50;
-        fg = Colors.orange.shade800;
-        break;
-    }
+/// Dashed separator for the "receipt" feel.
+class _DashedDivider extends StatelessWidget {
+  const _DashedDivider();
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: BodyTextColors(
-        title: (status ?? 'Success').capitalize(),
-        color: fg,
-        fontSize: 11,
-        fontWeight: FontWeight.w600,
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const double dashWidth = 5;
+        const double dashGap = 4;
+        final int count = (constraints.maxWidth / (dashWidth + dashGap))
+            .floor();
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: List.generate(
+            count,
+            (_) => Container(
+              width: dashWidth,
+              height: 1,
+              color: const Color(0xFFDDE3EA),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    required this.filled,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color base = filled ? GenericColors.darkGreen : GenericColors.darkRed;
+    final Color fg = filled ? AppColors.whiteText : base;
+
+    return Material(
+      color: filled ? base : base.withValues(alpha: 0.06),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          height: 40,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: filled
+                ? null
+                : Border.all(color: base.withValues(alpha: 0.35)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 16, color: fg),
+              const SizedBox(width: 6),
+              BodyTextColors(
+                title: label,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: fg,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({required this.label, required this.value, this.trailing});
+class DetailRow extends StatelessWidget {
+  const DetailRow({
+    super.key,
+    required this.label,
+    required this.value,
+    this.trailing,
+    this.valueColor = AppColors.darkText,
+  });
 
   final String label;
   final String value;
   final Widget? trailing;
+  final Color valueColor;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           BodyTextColors(
             title: label.capitalize(),
@@ -536,16 +736,23 @@ class _DetailRow extends StatelessWidget {
             color: AppColors.darkGrey,
             fontWeight: FontWeight.w400,
           ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              HeaderTextBlack(
-                title: value.capitalize(),
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-              if (trailing != null) ...[const SizedBox(width: 6), trailing!],
-            ],
+          const SizedBox(width: 16),
+          Expanded(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Flexible(
+                  child: BodyTextColors(
+                    title: value.capitalize(),
+                    textAlign: TextAlign.right,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: valueColor,
+                  ),
+                ),
+                if (trailing != null) ...[const SizedBox(width: 6), trailing!],
+              ],
+            ),
           ),
         ],
       ),

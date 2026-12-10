@@ -1485,6 +1485,135 @@ class CategoryDialogue {
     );
   }
 
+  static Future<void> showBannerTermsDialog(BuildContext context) {
+    const List<String> terms = [
+      '1. Once a banner is added, it can be edited if required.',
+      '2. If a banner is added and deleted immediately, the paid amount will not be refunded.',
+      '3. Please review all banner details carefully before confirming the booking.',
+      '4. Once the banner booking is confirmed, the payment is non-refundable.',
+      '5. Kindly add the banner only after understanding and accepting these conditions.',
+    ];
+
+    if (Platform.isIOS) {
+      return showCupertinoDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) {
+          return CupertinoAlertDialog(
+            title: const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: HeaderTextBlack(
+                title: 'Banner Booking Terms',
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                textAlign: TextAlign.center,
+              ),
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: terms
+                    .map(
+                      (term) => Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: BodyTextColors(
+                          title: term,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w400,
+                          color: AppColors.darkText,
+                          textAlign: TextAlign.start,
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+            actions: [
+              CupertinoDialogAction(
+                isDefaultAction: true,
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const BodyTextColors(
+                  title: 'I Understand',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
+          );
+        },
+      );
+    }
+
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) {
+        return Dialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 20),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+          backgroundColor: AppColors.scaffoldBackground,
+          child: Container(
+            width: double.maxFinite,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(15)),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.info_outline_rounded,
+                        color: AppColors.primary,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: HeaderTextBlack(
+                        title: 'Banner Booking Terms',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 15),
+                ...terms.map(
+                  (term) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: BodyTextColors(
+                      title: term,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                      color: AppColors.darkText,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                CustomFullButton(
+                  title: 'I Understand',
+                  isDialogue: true,
+                  onTap: () => Navigator.of(ctx).pop(),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   void dispose() {
     addNewCategoryController.dispose();
   }

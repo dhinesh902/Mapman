@@ -161,7 +161,7 @@ class _EnterLocationState extends State<EnterLocation> {
               Builder(
                 builder: (context) {
                   if (isLoading) {
-                    return CustomLoadingIndicator(height: 40);
+                    return CustomLoadingIndicator();
                   }
                   if (predictions.isEmpty) {
                     return NoDataText(title: Strings.noDataFound);

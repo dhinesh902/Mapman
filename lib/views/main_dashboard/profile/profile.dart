@@ -219,7 +219,7 @@ class _ProfileState extends State<Profile> {
                               ),
                               SizedBox(height: 15),
                               ProfileListTile(
-                                image: AppIcons.rupeeCoinP,
+                                image: AppIcons.transactionP,
                                 title: 'Transaction History',
                                 body: 'View your transaction & payout history',
                                 onTap: () {
