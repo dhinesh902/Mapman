@@ -397,7 +397,16 @@ class _VideosState extends State<Videos> {
                           ),
                         );
                       }).toList(),
-                      value: selectedShop,
+                      value: () {
+                        if (videoController.myVideosShopId != null &&
+                            shops.isNotEmpty) {
+                          final idx = shops.indexWhere(
+                            (s) => s.id == videoController.myVideosShopId,
+                          );
+                          if (idx != -1) return shops[idx];
+                        }
+                        return selectedShop;
+                      }(),
                       onChanged: (value) async {
                         if (mounted && value != null) {
                           setState(() => selectedShop = value);

@@ -22,13 +22,18 @@ class InvoicePdf extends StatefulWidget {
 class _InvoicePdfState extends State<InvoicePdf> {
   final ValueNotifier<bool> loadingNotifier = ValueNotifier(false);
 
+
   Future<void> downloadPdf() async {
     try {
       loadingNotifier.value = true;
 
       final response = await Dio().get<List<int>>(
         widget.pdfUrl,
-        options: Options(responseType: ResponseType.bytes),
+        options: Options(
+          responseType: ResponseType.bytes,
+          followRedirects: true,
+          receiveTimeout: const Duration(seconds: 30),
+        ),
       );
 
       if (response.data == null || response.data!.isEmpty) {
@@ -37,7 +42,7 @@ class _InvoicePdfState extends State<InvoicePdf> {
 
       final Uint8List bytes = Uint8List.fromList(response.data!);
 
-      final savedPath = await FileSaver.instance.saveFile(
+      final savedPath = await FileSaver.instance.saveAs(
         name: 'MapmanBannerInvoice_${DateTime.now().millisecondsSinceEpoch}',
         bytes: bytes,
         fileExtension: 'pdf',
@@ -45,15 +50,37 @@ class _InvoicePdfState extends State<InvoicePdf> {
       );
 
       if (!mounted) return;
-      CustomToast.show(context, title: 'Invoice downloaded successfully');
+
+      if (savedPath == null || savedPath.isEmpty) {
+        CustomToast.show(
+          context,
+          title: 'PDF download cancelled',
+          isError: true,
+        );
+        return;
+      }
+
       debugPrint('Saved file: $savedPath');
+
+      CustomToast.show(
+        context,
+        title: 'Invoice downloaded successfully',
+      );
     } catch (e) {
       if (!mounted) return;
-      CustomToast.show(context, title: 'Download failed: $e', isError: true);
+
+      CustomToast.show(
+        context,
+        title: 'Download failed: $e',
+        isError: true,
+      );
+
+      debugPrint('PDF Download Error: $e');
     } finally {
       loadingNotifier.value = false;
     }
   }
+
 
   @override
   void dispose() {

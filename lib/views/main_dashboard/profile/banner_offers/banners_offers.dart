@@ -721,14 +721,15 @@ class OfferCard extends StatelessWidget {
                 children: [
                   if (banner.image != null && banner.image!.isNotEmpty)
                     CustomNetworkImage(imageUrl: banner.image!),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      image: DecorationImage(
-                        image: NetworkImage(banner.backgroundImage ?? ''),
-                        fit: BoxFit.cover,
+                  if (banner.backgroundImage != null)
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        image: DecorationImage(
+                          image: NetworkImage(banner.backgroundImage ?? ''),
+                          fit: BoxFit.cover,
+                        ),
                       ),
                     ),
-                  ),
                   Padding(
                     padding: const EdgeInsets.all(16.0),
                     child: Column(

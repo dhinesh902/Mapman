@@ -123,8 +123,9 @@ class _UploadVideoState extends State<UploadVideo> {
         body: 'Your shop video updated successfully!',
       );
       if (!mounted) return;
+      await videoController.getMyVideos(shopId: shopDetailData?.id);
+      if (!mounted) return;
       context.pop();
-      await videoController.getMyVideos();
     } else {
       if (!mounted) return;
       ExceptionHandler.handleUiException(
@@ -155,8 +156,11 @@ class _UploadVideoState extends State<UploadVideo> {
         body: 'Your shop video detail successfully!',
       );
       if (!mounted) return;
+      await videoController.getMyVideos(
+        shopId: widget.videosData.shopId ?? shopDetailData?.id,
+      );
+      if (!mounted) return;
       context.pop();
-      await videoController.getMyVideos();
     } else {
       if (!mounted) return;
       ExceptionHandler.handleUiException(

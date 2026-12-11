@@ -60,8 +60,10 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
     _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
     _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      CategoryDialogue.showBannerTermsDialog(context);
-      offerController.fetchBannerFee();
+      if (widget.banner == null) {
+        CategoryDialogue.showBannerTermsDialog(context);
+        offerController.fetchBannerFee();
+      }
       final res = await profileController.getShopList();
       if (res.status == Status.COMPLETED &&
           res.data != null &&
@@ -158,6 +160,37 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
     );
     if (!mounted) return;
     Navigator.pop(context);
+
+    if (bannerResponse.status == Status.COMPLETED) {
+      _pendingBannerData = null;
+      _pendingRazorpayOrderId = null;
+      context.read<HomeController>().getHome();
+      offerController.getShopBanners(shopId: bannerData.shopId ?? 0);
+
+      CustomToast.show(
+        context,
+        title: widget.banner != null
+            ? "Banner updated successfully"
+            : "Banner created successfully",
+      );
+      Navigator.pop(context);
+      if (widget.banner == null) {
+        Navigator.pop(context);
+      }
+    } else {
+      CustomToast.show(
+        context,
+        title: bannerResponse.message ?? "",
+        isError: true,
+      );
+    }
+  }
+
+  Future<void> _submitImageBanner(BannerData bannerData) async {
+    final bannerResponse = await offerController.manageBannerImage(
+      banner: bannerData,
+    );
+    if (!mounted) return;
 
     if (bannerResponse.status == Status.COMPLETED) {
       _pendingBannerData = null;
@@ -301,7 +334,8 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
                         const SizedBox(height: 20),
 
                         if (!proceed &&
-                            (image != null || widget.banner?.image != null))
+                            (image != null ||
+                                widget.banner?.image != null)) ...[
                           GestureDetector(
                             onTap: () => profileImageNotifier.value = null,
                             child: Container(
@@ -331,9 +365,8 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
                               ),
                             ),
                           ),
-
-                        if (!proceed && image != null)
                           const SizedBox(height: 20),
+                        ],
 
                         if (!proceed)
                           Builder(
@@ -403,180 +436,196 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
                             },
                           ),
 
-                        ValueListenableBuilder<List<DateTime>>(
-                          valueListenable: selectedDatesNotifier,
-                          builder: (context, selectedDates, _) {
-                            final monthlyData =
-                                offerController.monthlyBannersData.data ?? [];
-                            return _CustomCalendarWidget(
-                              fullDates: monthlyData,
-                              selectedDates: selectedDates,
-                              onMonthChanged: (monthStr) {
-                                offerController.fetchMonthlyBanners(
-                                  month: monthStr,
-                                );
-                              },
-                              onDateTapped: (date) {
-                                final dateStr = DateFormat(
-                                  'yyyy-MM-dd',
-                                ).format(date);
-                                if (monthlyData.contains(dateStr)) return;
+                        if (widget.banner == null) ...[
+                          ValueListenableBuilder<List<DateTime>>(
+                            valueListenable: selectedDatesNotifier,
+                            builder: (context, selectedDates, _) {
+                              final monthlyData =
+                                  offerController.monthlyBannersData.data ?? [];
+                              return _CustomCalendarWidget(
+                                fullDates: monthlyData,
+                                selectedDates: selectedDates,
+                                onMonthChanged: (monthStr) {
+                                  offerController.fetchMonthlyBanners(
+                                    month: monthStr,
+                                  );
+                                },
+                                onDateTapped: (date) {
+                                  final dateStr = DateFormat(
+                                    'yyyy-MM-dd',
+                                  ).format(date);
+                                  if (monthlyData.contains(dateStr)) return;
 
-                                List<DateTime> newDates = List.from(
-                                  selectedDates,
-                                );
-                                bool exists = false;
-                                for (var d in newDates) {
-                                  if (DateFormat('yyyy-MM-dd').format(d) ==
-                                      dateStr) {
-                                    exists = true;
-                                    newDates.remove(d);
-                                    break;
+                                  List<DateTime> newDates = List.from(
+                                    selectedDates,
+                                  );
+                                  bool exists = false;
+                                  for (var d in newDates) {
+                                    if (DateFormat('yyyy-MM-dd').format(d) ==
+                                        dateStr) {
+                                      exists = true;
+                                      newDates.remove(d);
+                                      break;
+                                    }
                                   }
-                                }
-                                if (!exists) {
-                                  newDates.add(date);
-                                }
-                                selectedDatesNotifier.value = newDates;
-                                focusedDateNotifier.value = date;
-                                offerController.fetchDayBanners(date: dateStr);
-                              },
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 20),
-                        ValueListenableBuilder<DateTime?>(
-                          valueListenable: focusedDateNotifier,
-                          builder: (context, focusedDate, _) {
-                            final dayData = offerController.dayBannersData.data;
-                            int bookedSlots = dayData?.data?.count ?? 0;
-                            int totalSlots = 6;
-                            int freeSlots = totalSlots - bookedSlots;
+                                  if (!exists) {
+                                    newDates.add(date);
+                                  }
+                                  selectedDatesNotifier.value = newDates;
+                                  focusedDateNotifier.value = date;
+                                  offerController.fetchDayBanners(
+                                    date: dateStr,
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 20),
+                          ValueListenableBuilder<DateTime?>(
+                            valueListenable: focusedDateNotifier,
+                            builder: (context, focusedDate, _) {
+                              final dayData =
+                                  offerController.dayBannersData.data;
+                              int bookedSlots = dayData?.data?.count ?? 0;
+                              int totalSlots = 6;
+                              int freeSlots = totalSlots - bookedSlots;
 
-                            return Container(
-                              padding: const EdgeInsets.all(15),
-                              decoration: BoxDecoration(
-                                color: AppColors.whiteText,
-                                borderRadius: BorderRadius.circular(5),
-                              ),
-                              child: Column(
-                                children: [
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      const BodyTextHint(
-                                        title: 'Selected Date',
-                                        fontSize: 14,
-                                      ),
-                                      const SizedBox(width: 15),
-                                      ValueListenableBuilder<List<DateTime>>(
-                                        valueListenable: selectedDatesNotifier,
-                                        builder: (context, selectedDates, _) {
-                                          String dateText = 'Today';
-                                          if (selectedDates.isNotEmpty) {
-                                            var sorted = List<DateTime>.from(
-                                              selectedDates,
-                                            )..sort();
-                                            dateText = sorted
-                                                .map(
-                                                  (d) => DateFormat(
-                                                    'MMM dd, yyyy',
-                                                  ).format(d),
-                                                )
-                                                .join('\n');
-                                          } else if (focusedDate != null) {
-                                            dateText = DateFormat(
-                                              'MMM dd, yyyy',
-                                            ).format(focusedDate);
-                                          }
-                                          return Expanded(
-                                            child: Text(
-                                              dateText,
-                                              textAlign: TextAlign.right,
-                                              style: const TextStyle(
-                                                color: Colors.black,
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w500,
+                              return Container(
+                                padding: const EdgeInsets.all(15),
+                                decoration: BoxDecoration(
+                                  color: AppColors.whiteText,
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                                child: Column(
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const BodyTextHint(
+                                          title: 'Selected Date',
+                                          fontSize: 14,
+                                        ),
+                                        const SizedBox(width: 15),
+                                        ValueListenableBuilder<List<DateTime>>(
+                                          valueListenable:
+                                              selectedDatesNotifier,
+                                          builder: (context, selectedDates, _) {
+                                            String dateText = 'Today';
+                                            if (selectedDates.isNotEmpty) {
+                                              var sorted = List<DateTime>.from(
+                                                selectedDates,
+                                              )..sort();
+                                              dateText = sorted
+                                                  .map(
+                                                    (d) => DateFormat(
+                                                      'MMM dd, yyyy',
+                                                    ).format(d),
+                                                  )
+                                                  .join('\n');
+                                            } else if (focusedDate != null) {
+                                              dateText = DateFormat(
+                                                'MMM dd, yyyy',
+                                              ).format(focusedDate);
+                                            }
+                                            return Expanded(
+                                              child: Text(
+                                                dateText,
+                                                textAlign: TextAlign.right,
+                                                style: const TextStyle(
+                                                  color: Colors.black,
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
                                               ),
+                                            );
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 15),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const BodyTextHint(
+                                          title: 'Slots free',
+                                          fontSize: 14,
+                                        ),
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.end,
+                                          children: [
+                                            BodyTextColors(
+                                              title:
+                                                  '$freeSlots of $totalSlots',
+                                              fontSize: 14,
+                                              color: freeSlots > 0
+                                                  ? GenericColors.darkGreen
+                                                  : GenericColors.darkRed,
                                             ),
-                                          );
-                                        },
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 15),
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      const BodyTextHint(
-                                        title: 'Slots free',
-                                        fontSize: 14,
-                                      ),
-                                      Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.end,
-                                        children: [
-                                          BodyTextColors(
-                                            title: '$freeSlots of $totalSlots',
-                                            fontSize: 14,
-                                            color: freeSlots > 0
-                                                ? GenericColors.darkGreen
-                                                : GenericColors.darkRed,
-                                          ),
-                                          const SizedBox(height: 5),
-                                          BodyTextColors(
-                                            title:
-                                                'out of 6 home page banner slots',
-                                            fontSize: 12,
-                                            color: AppColors.darkGrey
-                                                .withValues(alpha: .5),
-                                            fontWeight: FontWeight.w300,
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        ValueListenableBuilder<List<DateTime>>(
-                          valueListenable: selectedDatesNotifier,
-                          builder: (context, selectedDates, _) {
-                            return BannerFeeSummaryCard(
-                              chargeData: offerController.bannerChargeData.data,
-                              isLoading:
-                                  offerController.bannerChargeData.status ==
-                                  Status.LOADING,
-                              selectedDays: selectedDates.length,
-                            );
-                          },
-                        ),
+                                            const SizedBox(height: 5),
+                                            BodyTextColors(
+                                              title:
+                                                  'out of 6 home page banner slots',
+                                              fontSize: 12,
+                                              color: AppColors.darkGrey
+                                                  .withValues(alpha: .5),
+                                              fontWeight: FontWeight.w300,
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                          ValueListenableBuilder<List<DateTime>>(
+                            valueListenable: selectedDatesNotifier,
+                            builder: (context, selectedDates, _) {
+                              return BannerFeeSummaryCard(
+                                chargeData:
+                                    offerController.bannerChargeData.data,
+                                isLoading:
+                                    offerController.bannerChargeData.status ==
+                                    Status.LOADING,
+                                selectedDays: selectedDates.length,
+                              );
+                            },
+                          ),
+                        ],
                         const SizedBox(height: 20),
 
                         offerController.apiResponse.status == Status.LOADING
                             ? ButtonProgressBar()
                             : CustomFullButton(
-                                title: "Pay now",
+                                title: widget.banner != null
+                                    ? "Update"
+                                    : "Pay now",
                                 color:
                                     ((image != null || widget.banner != null) &&
                                         selectedShopNotifier.value != null &&
-                                        selectedDatesNotifier.value.isNotEmpty)
+                                        (widget.banner != null ||
+                                            selectedDatesNotifier
+                                                .value
+                                                .isNotEmpty))
                                     ? AppColors.primary
                                     : AppColors.bgGrey,
                                 isDialogue: true,
                                 onTap:
                                     ((image == null && widget.banner == null) ||
                                         selectedShopNotifier.value == null ||
-                                        selectedDatesNotifier.value.isEmpty)
+                                        (widget.banner == null &&
+                                            selectedDatesNotifier
+                                                .value
+                                                .isEmpty))
                                     ? () {}
                                     : () async {
                                         if (image == null &&
@@ -586,6 +635,7 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
                                             title: "Please upload an image",
                                             isError: true,
                                           );
+                                          return;
                                         } else if (selectedShopNotifier.value ==
                                             null) {
                                           CustomToast.show(
@@ -593,6 +643,22 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
                                             title: "Please select a shop",
                                             isError: true,
                                           );
+                                          return;
+                                        }
+                                        if (widget.banner != null) {
+                                          final bannerData = BannerData(
+                                            image: image,
+                                            type: "update",
+                                            bannerType: "image",
+                                            shopId:
+                                                selectedShopNotifier.value!.id,
+                                            id: widget.banner?.id ?? 0,
+                                            bannerSchedule:
+                                                widget.banner?.bannerSchedule ??
+                                                [],
+                                          );
+                                          await _submitImageBanner(bannerData);
+                                          return;
                                         }
                                         List<String> finalDatesToSend = [];
                                         for (var d
@@ -612,13 +678,11 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
                                         }
                                         final bannerData = BannerData(
                                           image: image,
-                                          type: widget.banner != null
-                                              ? "update"
-                                              : "add",
+                                          type: "add",
                                           bannerType: "image",
                                           shopId:
                                               selectedShopNotifier.value!.id,
-                                          id: widget.banner?.id ?? 0,
+                                          id: 0,
                                           bannerSchedule: finalDatesToSend,
                                         );
                                         await _startBannerPayment(bannerData);

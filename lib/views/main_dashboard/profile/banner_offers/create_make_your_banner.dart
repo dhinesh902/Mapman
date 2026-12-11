@@ -543,8 +543,10 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
 
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      CategoryDialogue.showBannerTermsDialog(context);
-      offerController.fetchBannerFee();
+      if (widget.banner == null) {
+        CategoryDialogue.showBannerTermsDialog(context);
+        offerController.fetchBannerFee();
+      }
       final profileController = context.read<ProfileController>();
       final res = await profileController.getShopList();
       if (res.status == Status.COMPLETED &&
@@ -1234,8 +1236,9 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
               ),
               SizedBox(height: 40),
 
-              ValueListenableBuilder<List<DateTime>>(
-                valueListenable: selectedDatesNotifier,
+              if (widget.banner == null) ...[
+                ValueListenableBuilder<List<DateTime>>(
+                  valueListenable: selectedDatesNotifier,
                 builder: (context, selectedDates, _) {
                   final monthlyData =
                       offerController.monthlyBannersData.data ?? [];
@@ -1375,10 +1378,11 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
                   );
                 },
               ),
+              ],
               const SizedBox(height: 20),
 
               CustomFullButton(
-                title: "Pay Now",
+                title: widget.banner != null ? "Update" : "Pay Now",
                 isDialogue: true,
                 onTap: () async {
                   if (formKey.currentState!.validate()) {
@@ -1411,7 +1415,9 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
                       description: descriptionController.text,
                       cta: ctaController.text,
                       id: widget.banner?.id ?? 0,
-                      bannerSchedule: finalDatesToSend,
+                      bannerSchedule: widget.banner != null
+                          ? (widget.banner!.bannerSchedule ?? [])
+                          : finalDatesToSend,
                       font: selectedFont,
                       fontColor:
                           '#${(_fontColor.value & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
@@ -1426,7 +1432,7 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
                                 .join(',')
                           : '#FFFFFF',
                     );
-                    if (widget.banner != null && finalDatesToSend.isEmpty) {
+                    if (widget.banner != null) {
                       await _submitBanner(bannerData);
                     } else {
                       await _startBannerPayment(bannerData);
