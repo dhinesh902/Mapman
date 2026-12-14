@@ -14,6 +14,7 @@ import 'package:mapman/controller/place_controller.dart';
 import 'package:mapman/controller/profile_controller.dart';
 import 'package:mapman/controller/video_controller.dart';
 import 'package:mapman/firebase_options.dart';
+import 'package:mapman/routes/app_routes.dart';
 import 'package:mapman/routes/router.dart';
 import 'package:mapman/utils/constants/keys.dart';
 import 'package:mapman/utils/storage/session_manager.dart';
@@ -27,12 +28,25 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
     FlutterLocalNotificationsPlugin();
 
+/// Tracks notification IDs already handled in this session to prevent duplicates.
+final Set<String> _handledNotificationKeys = {};
+const String _lastInitialMessageKey = 'last_initial_fcm_message_id';
+bool pendingNotificationNavigation = false;
+
 /// Local notification display
 Future<void> showLocalNotification(RemoteMessage message) async {
   final notification = message.notification;
   final android = message.notification?.android;
 
   if (notification != null && android != null) {
+    final String? msgId = message.messageId;
+    if (msgId != null && _handledNotificationKeys.contains('fcm_$msgId')) {
+      return;
+    }
+    if (msgId != null) {
+      _handledNotificationKeys.add('fcm_$msgId');
+    }
+
     const AndroidNotificationDetails androidDetails =
         AndroidNotificationDetails(
           'default_channel_id',
@@ -41,18 +55,25 @@ Future<void> showLocalNotification(RemoteMessage message) async {
           importance: Importance.max,
           priority: Priority.high,
           icon: '@mipmap/launcher_icon',
+          autoCancel: true,
         );
 
     const NotificationDetails platformDetails = NotificationDetails(
       android: androidDetails,
     );
 
+    final String notificationId =
+        (message.data['notificationId'] ?? message.data['id'] ?? '').toString();
+    final String payload = notificationId.isNotEmpty
+        ? 'notifications:$notificationId'
+        : 'notifications';
+
     await flutterLocalNotificationsPlugin.show(
       id: notification.hashCode,
       title: notification.title,
       body: notification.body,
       notificationDetails: platformDetails,
-      payload: 'notifications',
+      payload: payload,
     );
   }
 }
@@ -77,10 +98,25 @@ Future<void> initializeLocalNotifications() async {
     settings: settings,
     onDidReceiveNotificationResponse: (response) {
       debugPrint("Notification tapped: ${response.payload}");
+      if (response.id != null) {
+        flutterLocalNotificationsPlugin.cancel(id: response.id!);
+      }
       _handleNotificationNavigation(response.payload);
     },
     onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
   );
+
+  final launchDetails = await flutterLocalNotificationsPlugin
+      .getNotificationAppLaunchDetails();
+  if (launchDetails != null &&
+      launchDetails.didNotificationLaunchApp &&
+      launchDetails.notificationResponse != null) {
+    final response = launchDetails.notificationResponse!;
+    if (response.id != null) {
+      await flutterLocalNotificationsPlugin.cancel(id: response.id!);
+    }
+    _handleNotificationNavigation(response.payload);
+  }
 }
 
 @pragma('vm:entry-point')
@@ -88,10 +124,56 @@ void notificationTapBackground(NotificationResponse response) {
   _handleNotificationNavigation(response.payload);
 }
 
-void _handleNotificationNavigation(String? payload) {
-  if (payload == 'notifications') {
-    AppRouter.router.go('/main_dashboard/notifications');
+void _markNotificationOpenedFromPayload(String? payload) {
+  if (payload == null || !payload.contains(':')) return;
+  final parts = payload.split(':');
+  if (parts.length < 2) return;
+  final int? notificationId = int.tryParse(parts[1]);
+  if (notificationId != null && notificationId > 0) {
+    final context = rootNavigatorKey.currentContext;
+    if (context != null) {
+      context.read<HomeController>().getNotificationOpenStatus(
+        notificationId: notificationId,
+      );
+    }
   }
+}
+
+void _handleNotificationNavigation(String? payload) {
+  if (payload == null || !payload.startsWith('notifications')) return;
+
+  _markNotificationOpenedFromPayload(payload);
+
+  final String currentPath =
+      AppRouter.router.routerDelegate.currentConfiguration.uri.path;
+
+  if (currentPath == '/' || currentPath.isEmpty) {
+    pendingNotificationNavigation = true;
+    return;
+  }
+
+  if (currentPath != '/main_dashboard/notifications') {
+    AppRouter.router.pushNamed(AppRoutes.notifications);
+  }
+}
+
+Future<void> _handleFcmMessageOpen(RemoteMessage message) async {
+  final String? msgId = message.messageId;
+  if (msgId != null) {
+    final lastId = SessionManager.getString(key: _lastInitialMessageKey);
+    if (lastId == msgId || _handledNotificationKeys.contains('open_$msgId')) {
+      return;
+    }
+    _handledNotificationKeys.add('open_$msgId');
+    await SessionManager.setString(key: _lastInitialMessageKey, value: msgId);
+  }
+
+  final String notificationId =
+      (message.data['notificationId'] ?? message.data['id'] ?? '').toString();
+  final String payload = notificationId.isNotEmpty
+      ? 'notifications:$notificationId'
+      : 'notifications';
+  _handleNotificationNavigation(payload);
 }
 
 Future<void> requestTrackingPermission() async {
@@ -169,8 +251,14 @@ Future<void> main() async {
       }
     });
 
+    final initialMessage = await firebaseMessaging.getInitialMessage();
+    if (initialMessage != null) {
+      await _handleFcmMessageOpen(initialMessage);
+    }
+
     FirebaseMessaging.onMessageOpenedApp.listen((message) {
       debugPrint('App opened from notification: ${message.messageId}');
+      _handleFcmMessageOpen(message);
     });
 
     /// FCM token refresh

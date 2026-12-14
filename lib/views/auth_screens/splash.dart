@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapman/controller/auth_controller.dart';
 import 'package:mapman/controller/profile_controller.dart';
+import 'package:mapman/main.dart';
+import 'package:mapman/routes/app_routes.dart';
 import 'package:mapman/utils/constants/color_constants.dart';
 import 'package:mapman/utils/constants/images.dart';
 import 'package:mapman/utils/constants/keys.dart';
@@ -103,6 +105,10 @@ class _SplashScreenState extends State<SplashScreen>
         context.go('/login_profile');
       } else {
         context.go('/main_dashboard', extra: false);
+        if (pendingNotificationNavigation) {
+          pendingNotificationNavigation = false;
+          context.pushNamed(AppRoutes.notifications);
+        }
       }
     }
   }

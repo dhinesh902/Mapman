@@ -195,14 +195,13 @@ class VideoService extends ApiRoutes {
 
   Future<Map<String, dynamic>> getAllVideos({
     required String token,
-    required String category,
     required int page,
   }) async {
     try {
       final response = await dio.get(
         ApiRoutes.allVideos,
         options: headerWithToken(token),
-        queryParameters: {'category': category, 'page': page},
+        queryParameters: { 'page': page},
       );
       return response.data;
     } on DioException catch (e) {

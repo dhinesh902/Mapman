@@ -1322,7 +1322,7 @@ class _ShopBannersSliderState extends State<ShopBannersSlider> {
                 color: AppColors.scaffoldBackgroundDark,
                 surfaceTintColor: AppColors.scaffoldBackgroundDark,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15),
+                  borderRadius: BorderRadius.circular(23),
                 ),
                 child: Stack(
                   fit: StackFit.expand,
@@ -1339,7 +1339,7 @@ class _ShopBannersSliderState extends State<ShopBannersSlider> {
                       InkWell(
                         onTap: () => _openShopDetails(shopId),
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(15),
+                          borderRadius: BorderRadius.circular(23),
                           child: CustomNetworkImage(
                             imageUrl: _getImageUrl(banner.image!),
                             boxFit: BoxFit.cover,

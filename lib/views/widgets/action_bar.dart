@@ -40,7 +40,11 @@ class ActionBar extends StatelessWidget implements PreferredSizeWidget {
               onTap:
                   onTap ??
                   () {
-                    context.pop();
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/main_dashboard');
+                    }
                   },
               child: Container(
                 height: 49,
@@ -90,7 +94,11 @@ class ActionBarComponent extends StatelessWidget {
         onTap:
             onTap ??
             () {
-              context.pop();
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/main_dashboard');
+              }
             },
         child: Container(
           height: 48,

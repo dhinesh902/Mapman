@@ -321,7 +321,7 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
                                         const SizedBox(height: 10),
                                         BodyTextHint(
                                           title:
-                                              "Only 1080 × 1080 images are allowed",
+                                              "Only 2:1 images are allowed",
                                           fontSize: 12,
                                           fontWeight: FontWeight.w300,
                                         ),

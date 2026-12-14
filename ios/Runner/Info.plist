@@ -3,6 +3,11 @@
 <plist version="1.0">
 <dict>
 
+  <key>LSSupportsOpeningDocumentsInPlace</key>
+  <true/>
+  <key>UIFileSharingEnabled</key>
+  <true/>
+
   <key>NSUserNotificationUsageDescription</key>
   <string>This app uses notifications to keep you updated.</string>
 

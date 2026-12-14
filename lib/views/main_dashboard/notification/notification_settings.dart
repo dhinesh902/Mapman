@@ -212,7 +212,7 @@ class _NotificationSettingsState extends State<NotificationSettings> {
                                       },
                                     ),
 
-                                    Divider(color: AppColors.bgGrey),
+                                    // Divider(color: AppColors.bgGrey),
 
                                     // SettingListTile(
                                     //   title: 'Saved Video Alerts',
@@ -229,41 +229,41 @@ class _NotificationSettingsState extends State<NotificationSettings> {
                                     // ),
                                     //
                                     // Divider(color: AppColors.bgGrey),
-                                    SettingListTile(
-                                      title: 'Video Alerts',
-                                      body:
-                                          'Stay updated with the latest alerts',
-                                      isChecked:
-                                          (preferenceData.newVideo ?? 0) == 1,
-                                      enabled:
-                                          (preferenceData.enableNotifications ??
-                                              0) ==
-                                          1,
-                                      onChanged: (value) {
-                                        homeController.updatePreferences(
-                                          newVideo: value ? 1 : 0,
-                                        );
-                                      },
-                                    ),
-
-                                    Divider(color: AppColors.bgGrey),
-
-                                    SettingListTile(
-                                      title: 'New Shop Alert',
-                                      body:
-                                          'Stay updated with the latest shop alerts',
-                                      isChecked:
-                                          (preferenceData.newShop ?? 0) == 1,
-                                      enabled:
-                                          (preferenceData.enableNotifications ??
-                                              0) ==
-                                          1,
-                                      onChanged: (value) {
-                                        homeController.updatePreferences(
-                                          newShop: value ? 1 : 0,
-                                        );
-                                      },
-                                    ),
+                                    // SettingListTile(
+                                    //   title: 'Video Alerts',
+                                    //   body:
+                                    //       'Stay updated with the latest alerts',
+                                    //   isChecked:
+                                    //       (preferenceData.newVideo ?? 0) == 1,
+                                    //   enabled:
+                                    //       (preferenceData.enableNotifications ??
+                                    //           0) ==
+                                    //       1,
+                                    //   onChanged: (value) {
+                                    //     homeController.updatePreferences(
+                                    //       newVideo: value ? 1 : 0,
+                                    //     );
+                                    //   },
+                                    // ),
+                                    //
+                                    // Divider(color: AppColors.bgGrey),
+                                    //
+                                    // SettingListTile(
+                                    //   title: 'New Shop Alert',
+                                    //   body:
+                                    //       'Stay updated with the latest shop alerts',
+                                    //   isChecked:
+                                    //       (preferenceData.newShop ?? 0) == 1,
+                                    //   enabled:
+                                    //       (preferenceData.enableNotifications ??
+                                    //           0) ==
+                                    //       1,
+                                    //   onChanged: (value) {
+                                    //     homeController.updatePreferences(
+                                    //       newShop: value ? 1 : 0,
+                                    //     );
+                                    //   },
+                                    // ),
                                   ],
                                 ),
                               ),

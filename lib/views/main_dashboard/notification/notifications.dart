@@ -336,36 +336,36 @@ class NotificationCard extends StatelessWidget {
                 ),
                 subtitle: Padding(
                   padding: EdgeInsets.only(top: 5),
-                  child: BodyTextHint(
-                    title: notificationsData.msgDesc?.capitalize() ?? '',
-                    fontSize: 12,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    fontWeight: FontWeight.w400,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      BodyTextHint(
+                        title: notificationsData.msgDesc?.capitalize() ?? '',
+                        fontSize: 12,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        fontWeight: FontWeight.w400,
+                      ),
+                      SizedBox(height: 10),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Icon(
+                            CupertinoIcons.clock,
+                            size: 14,
+                            color: AppColors.primary,
+                          ),
+                          SizedBox(width: 3),
+                          HeaderTextPrimary(
+                            title: notificationsData.createdAt ?? '',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w300,
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ),
-                trailing: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Icon(
-                          CupertinoIcons.clock,
-                          size: 14,
-                          color: AppColors.primary,
-                        ),
-                        SizedBox(width: 3),
-                        HeaderTextPrimary(
-                          title: notificationsData.createdAt ?? '',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w300,
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 5),
-                  ],
                 ),
               ),
             ),

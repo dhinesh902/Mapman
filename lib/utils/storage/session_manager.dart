@@ -21,6 +21,10 @@ class SessionManager {
     return _sessionStorage!.setString(key, value);
   }
 
+  static String? getString({required String key}) {
+    return _sessionStorage?.getString(key);
+  }
+
   static bool containsKey({required String key}) {
     return _sessionStorage!.containsKey(key);
   }

@@ -224,9 +224,7 @@ class VideoController extends ChangeNotifier {
     return _apiResponse;
   }
 
-  Future<ApiResponse<List<VideosData>>> getMyVideos({
-    int? shopId,
-  }) async {
+  Future<ApiResponse<List<VideosData>>> getMyVideos({int? shopId}) async {
     int idToFetch = shopId ?? myVideosShopId ?? 0;
     myVideosShopId = idToFetch;
 
@@ -540,10 +538,7 @@ class VideoController extends ChangeNotifier {
     return _categoryVideoData;
   }
 
-  Future<ApiResponse<List<VideosData>>> getAllVideos({
-    required String category,
-    int page = 1,
-  }) async {
+  Future<ApiResponse<List<VideosData>>> getAllVideos({int page = 1}) async {
     try {
       if (page == 1) {
         _allVideosData = ApiResponse.loading(Strings.loading);
@@ -554,7 +549,6 @@ class VideoController extends ChangeNotifier {
 
       final response = await videoService.getAllVideos(
         token: token,
-        category: category,
         page: page,
       );
 
@@ -564,15 +558,12 @@ class VideoController extends ChangeNotifier {
           .map((e) => VideosData.fromJson(e))
           .toList();
 
-      /// ✅ FIRST PAGE
       if (page == 1) {
         _allVideosData = ApiResponse.completed(newVideos);
         _allVideosPage = 1;
 
-        /// ✅ Correct logic
-        _hasMoreAllVideos = newVideos.length == _batchSize;
+        _hasMoreAllVideos = newVideos.isNotEmpty;
       } else {
-        /// ✅ NEXT PAGES
         if (newVideos.isEmpty) {
           _hasMoreAllVideos = false;
         } else {
@@ -582,11 +573,13 @@ class VideoController extends ChangeNotifier {
               .where((e) => !existingIds.contains(e.id))
               .toList();
 
-          _allVideosData.data!.addAll(uniqueVideos);
-          _allVideosPage = page;
-
-          /// ✅ Correct logic
-          _hasMoreAllVideos = newVideos.length == _batchSize;
+          if (uniqueVideos.isEmpty) {
+            _hasMoreAllVideos = false;
+          } else {
+            _allVideosData.data!.addAll(uniqueVideos);
+            _allVideosPage = page;
+            _hasMoreAllVideos = true;
+          }
         }
       }
     } catch (e) {
@@ -607,10 +600,12 @@ class VideoController extends ChangeNotifier {
     _isFetchingMoreAllVideos = true;
     notifyListeners();
 
-    await getAllVideos(category: category, page: _allVideosPage + 1);
-
-    _isFetchingMoreAllVideos = false;
-    notifyListeners();
+    try {
+      await getAllVideos(page: _allVideosPage + 1);
+    } finally {
+      _isFetchingMoreAllVideos = false;
+      notifyListeners();
+    }
   }
 
   void resetAllVideosPagination() {

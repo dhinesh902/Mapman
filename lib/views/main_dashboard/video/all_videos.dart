@@ -16,6 +16,130 @@ import 'package:mapman/views/widgets/custom_snackbar.dart';
 import 'package:mapman/views/widgets/skeleton_widgets.dart';
 import 'package:provider/provider.dart';
 
+// class AllVideos extends StatefulWidget {
+//   const AllVideos({super.key});
+//
+//   @override
+//   State<AllVideos> createState() => _AllVideosState();
+// }
+//
+// class _AllVideosState extends State<AllVideos> {
+//   final ScrollController _scrollController = ScrollController();
+//
+//   late VideoController videoController;
+//
+//   @override
+//   void initState() {
+//     super.initState();
+//
+//     videoController = context.read<VideoController>();
+//
+//     WidgetsBinding.instance.addPostFrameCallback((_) {
+//       _getInitialVideos();
+//     });
+//   }
+//
+//   Future<void> _getInitialVideos() async {
+//     videoController.resetAllVideosPagination();
+//     await videoController.getAllVideos(
+//       category: videoController.selectedCategory.toLowerCase(),
+//       page: 1,
+//     );
+//   }
+//
+//   @override
+//   void dispose() {
+//     _scrollController.dispose();
+//     super.dispose();
+//   }
+//
+//   @override
+//   Widget build(BuildContext context) {
+//     videoController = context.watch<VideoController>();
+//
+//     return CustomSafeArea(
+//       color: AppColors.whiteText,
+//       child: Scaffold(
+//         backgroundColor: AppColors.scaffoldBackgroundDark,
+//         appBar: AppBar(
+//           toolbarHeight: 70,
+//           backgroundColor: AppColors.whiteText,
+//           surfaceTintColor: AppColors.whiteText,
+//           leading: InkWell(
+//             onTap: () {
+//               context.pop();
+//             },
+//             child: Container(
+//               margin: EdgeInsets.all(8),
+//               decoration: BoxDecoration(
+//                 shape: BoxShape.circle,
+//                 color: AppColors.whiteText,
+//                 border: Border.all(color: GenericColors.borderGrey),
+//               ),
+//               child: Center(child: SvgPicture.asset(AppIcons.backIcon)),
+//             ),
+//           ),
+//           title: HeaderTextBlack(
+//             title: videoController.allVideosData.status == Status.COMPLETED
+//                 ? '${videoController.selectedCategory} Videos'
+//                       '${videoController.allVideosData.data!.isNotEmpty ? ' (${videoController.allVideosData.data!.length})' : ''}'
+//                 : '.....',
+//             fontSize: 16,
+//             fontWeight: FontWeight.w600,
+//           ),
+//           actions: [
+//
+//             SizedBox(width: 10),
+//           ],
+//         ),
+//         body: Builder(
+//           builder: (context) {
+//             switch (videoController.allVideosData.status) {
+//               case Status.INITIAL:
+//               case Status.LOADING:
+//                 return const AllVideosSkeleton();
+//
+//               case Status.COMPLETED:
+//                 final allVideo = videoController.allVideosData.data ?? [];
+//
+//                 if (allVideo.isEmpty) {
+//                   return EmptyDataContainer(
+//                     top: 100,
+//                     children: [
+//                       Image.asset(
+//                         AppIcons.allVideoEmptyP,
+//                         height: 100,
+//                         width: 100,
+//                       ),
+//                       const SizedBox(height: 20),
+//                       BodyTextColors(
+//                         title: 'No videos uploaded yet',
+//                         fontSize: 14,
+//                         fontWeight: FontWeight.w400,
+//                         color: AppColors.lightGreyHint,
+//                       ),
+//                     ],
+//                   );
+//                 }
+//
+//                 return ParticularShopVideoList(
+//                   videosData: allVideo,
+//                   videoController: videoController,
+//                   scrollController: _scrollController,
+//                 );
+//
+//               case Status.ERROR:
+//                 return CustomErrorTextWidget(
+//                   title: videoController.allVideosData.message ?? '',
+//                 );
+//             }
+//           },
+//         ),
+//       ),
+//     );
+//   }
+// }
+
 class AllVideos extends StatefulWidget {
   const AllVideos({super.key});
 
@@ -33,22 +157,38 @@ class _AllVideosState extends State<AllVideos> {
     super.initState();
 
     videoController = context.read<VideoController>();
+    _scrollController.addListener(_onScroll);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _getInitialVideos();
     });
   }
 
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    if (videoController.isFetchingMoreAllVideos ||
+        !videoController.hasMoreAllVideos) {
+      return;
+    }
+
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 200) {
+      videoController.loadMoreAllVideos(
+        category: videoController.selectedCategory.toLowerCase(),
+      );
+    }
+  }
+
   Future<void> _getInitialVideos() async {
     videoController.resetAllVideosPagination();
     await videoController.getAllVideos(
-      category: videoController.selectedCategory.toLowerCase(),
       page: 1,
     );
   }
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
   }
@@ -56,145 +196,56 @@ class _AllVideosState extends State<AllVideos> {
   @override
   Widget build(BuildContext context) {
     videoController = context.watch<VideoController>();
+    return Builder(
+      builder: (context) {
+        switch (videoController.allVideosData.status) {
+          case Status.INITIAL:
+          case Status.LOADING:
+            return const AllVideosSkeleton();
 
-    return CustomSafeArea(
-      color: AppColors.whiteText,
-      child: Scaffold(
-        backgroundColor: AppColors.scaffoldBackgroundDark,
-        appBar: AppBar(
-          toolbarHeight: 70,
-          backgroundColor: AppColors.whiteText,
-          surfaceTintColor: AppColors.whiteText,
-          leading: InkWell(
-            onTap: () {
-              context.pop();
-            },
-            child: Container(
-              margin: EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.whiteText,
-                border: Border.all(color: GenericColors.borderGrey),
-              ),
-              child: Center(child: SvgPicture.asset(AppIcons.backIcon)),
-            ),
-          ),
-          title: HeaderTextBlack(
-            title: videoController.allVideosData.status == Status.COMPLETED
-                ? '${videoController.selectedCategory} Videos'
-                      '${videoController.allVideosData.data!.isNotEmpty ? ' (${videoController.allVideosData.data!.length})' : ''}'
-                : '.....',
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
-          actions: [
-            // GestureDetector(
-            //   onTap: () {
-            //     VideoDialogues().showRewardsDialogue(
-            //       context,
-            //       isEarnCoins: true,
-            //     );
-            //   },
-            //   child: Container(
-            //     height: 40,
-            //     width: 90,
-            //     decoration: BoxDecoration(
-            //       color: AppColors.scaffoldBackground,
-            //       border: Border.all(color: GenericColors.darkYellow),
-            //       borderRadius: BorderRadiusGeometry.circular(20),
-            //     ),
-            //     child: Stack(
-            //       alignment: Alignment.center,
-            //       children: [
-            //         Row(
-            //           mainAxisAlignment: MainAxisAlignment.center,
-            //           children: [
-            //             Image.asset(AppIcons.rupeeCoinP, height: 34, width: 34),
-            //             SizedBox(width: 5),
-            //             Builder(
-            //               builder: (context) {
-            //                 if (videoController.coinResponse.status ==
-            //                         Status.INITIAL ||
-            //                     videoController.coinResponse.status ==
-            //                         Status.LOADING) {
-            //                   return HeaderTextBlack(
-            //                     title: '...',
-            //                     fontSize: 16,
-            //                     fontWeight: FontWeight.w300,
-            //                   );
-            //                 }
-            //                 return HeaderTextBlack(
-            //                   title:
-            //                       '${videoController.coinResponse.data ?? 0}',
-            //                   fontSize: 16,
-            //                   fontWeight: FontWeight.w300,
-            //                 );
-            //               },
-            //             ),
-            //           ],
-            //         ),
-            //         Positioned(
-            //           top: 0,
-            //           left: 0,
-            //           right: 0,
-            //           child: Center(
-            //             child: Lottie.asset(AppAnimations.confetti),
-            //           ),
-            //         ),
-            //       ],
-            //     ),
-            //   ),
-            // ),
-            SizedBox(width: 10),
-          ],
-        ),
-        body: Builder(
-          builder: (context) {
-            switch (videoController.allVideosData.status) {
-              case Status.INITIAL:
-              case Status.LOADING:
-                return const AllVideosSkeleton();
+          case Status.COMPLETED:
+            final allVideo = videoController.allVideosData.data ?? [];
 
-              case Status.COMPLETED:
-                final allVideo = videoController.allVideosData.data ?? [];
-
-                if (allVideo.isEmpty) {
-                  return EmptyDataContainer(
-                    top: 100,
-                    children: [
-                      Image.asset(
-                        AppIcons.allVideoEmptyP,
-                        height: 100,
-                        width: 100,
-                      ),
-                      const SizedBox(height: 20),
-                      BodyTextColors(
-                        title: 'No videos uploaded yet',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w400,
-                        color: AppColors.lightGreyHint,
-                      ),
-                    ],
-                  );
-                }
-
-                return ParticularShopVideoList(
-                  videosData: allVideo,
-                  videoController: videoController,
-                  scrollController: _scrollController,
-                );
-
-              case Status.ERROR:
-                return CustomErrorTextWidget(
-                  title: videoController.allVideosData.message ?? '',
-                );
+            if (allVideo.isEmpty) {
+              return EmptyDataContainer(
+                top: 100,
+                children: [
+                  Image.asset(
+                    AppIcons.allVideoEmptyP,
+                    height: 100,
+                    width: 100,
+                  ),
+                  const SizedBox(height: 20),
+                  BodyTextColors(
+                    title: 'No videos uploaded yet',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w400,
+                    color: AppColors.lightGreyHint,
+                  ),
+                ],
+              );
             }
-          },
-        ),
-      ),
+
+            return RefreshIndicator(
+              color: AppColors.primary,
+              onRefresh: _getInitialVideos,
+              child: ParticularShopVideoList(
+                videosData: allVideo,
+                videoController: videoController,
+                scrollController: _scrollController,
+              ),
+            );
+
+          case Status.ERROR:
+            return CustomErrorTextWidget(
+              title: videoController.allVideosData.message ?? '',
+            );
+        }
+      },
     );
   }
 }
+
 
 class ParticularShopVideoList extends StatelessWidget {
   const ParticularShopVideoList({
@@ -225,32 +276,13 @@ class ParticularShopVideoList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NotificationListener<ScrollNotification>(
-      onNotification: (scrollInfo) {
-        if (videoController.isFetchingMoreAllVideos ||
-            !videoController.hasMoreAllVideos) {
-          return false;
-        }
-
-        final isAtBottom =
-            scrollInfo.metrics.pixels >=
-            scrollInfo.metrics.maxScrollExtent - 150;
-
-        if (scrollInfo is ScrollEndNotification && isAtBottom) {
-          videoController.loadMoreAllVideos(
-            category: videoController.selectedCategory.toLowerCase(),
-          );
-        }
-
-        return false;
-      },
-      child: CustomScrollView(
-        controller: scrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(2, 2, 2, 20),
-            sliver: SliverGrid(
+    return CustomScrollView(
+      controller: scrollController,
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(5, 2, 5, 60),
+          sliver: SliverGrid(
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3,
                 crossAxisSpacing: 2,
@@ -348,7 +380,6 @@ class ParticularShopVideoList extends StatelessWidget {
               ),
             ),
         ],
-      ),
-    );
+      );
   }
 }
