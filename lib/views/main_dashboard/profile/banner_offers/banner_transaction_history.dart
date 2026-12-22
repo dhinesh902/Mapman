@@ -166,9 +166,9 @@ class _ProfessionalPaymentCardState extends State<ProfessionalPaymentCard> {
   @override
   Widget build(BuildContext context) {
     final isPaid = d.paymentStatus?.toLowerCase() == 'paid';
-    final banner = double.tryParse(d.bannerCharge ?? '') ?? 0.0;
-    final gst = double.tryParse(d.gst ?? '') ?? 0.0;
-    final total = double.tryParse(d.total ?? '') ?? 0.0;
+    final banner = double.tryParse('${d.bannerCharge}') ?? 0.0;
+    final gst = double.tryParse('${d.gst}') ?? 0.0;
+    final total = double.tryParse('${d.total}') ?? 0.0;
     final paidDate = d.paidAt ?? '';
 
     return Container(

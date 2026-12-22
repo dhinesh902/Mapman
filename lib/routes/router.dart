@@ -12,7 +12,6 @@ import 'package:mapman/views/auth_screens/login_profile.dart';
 import 'package:mapman/views/auth_screens/onboard.dart';
 import 'package:mapman/views/auth_screens/splash.dart';
 import 'package:mapman/model/offers_model.dart';
-import 'package:mapman/views/main_dashboard/profile/banner_offers/banner_schedule.dart';
 import 'package:mapman/views/main_dashboard/profile/banner_offers/banner_transaction_history.dart';
 import 'package:mapman/views/main_dashboard/profile/banner_offers/banners_offers.dart';
 import 'package:mapman/views/main_dashboard/profile/banner_offers/create_make_your_banner.dart';
@@ -379,11 +378,6 @@ class AppRouter {
                 name: AppRoutes.uploadMakeYourOwnBanner,
                 builder: (context, state) =>
                     UploadMakeYourBanner(banner: state.extra as BannerData?),
-              ),
-              GoRoute(
-                path: 'bannerSchedule',
-                name: AppRoutes.bannerSchedule,
-                builder: (context, state) => BannerSchedule(),
               ),
               GoRoute(
                 path: 'banner_transaction_history',

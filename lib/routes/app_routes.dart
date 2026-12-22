@@ -13,7 +13,6 @@ class AppRoutes {
   static String viewCoupons = 'view_coupons';
   static String bannersOffers = 'banners_offers';
   static String makeYourOwnBanner = 'make_your_own_banner';
-  static String bannerSchedule = 'banner_schedule';
   static String createMakeYourOwnBanner = 'create_make_your_own_banner';
   static String uploadMakeYourOwnBanner = 'upload_make_your_own_banner';
   static String makeYourOffer = 'make_your_offer';

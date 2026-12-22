@@ -123,10 +123,10 @@ class BannerTransactionHistoryData {
   int? shopId;
   int? chargeId;
   int? days;
-  String? bannerCharge;
-  String? gstPercent;
-  String? gst;
-  String? total;
+  dynamic bannerCharge;
+  dynamic gstPercent;
+  dynamic gst;
+  dynamic total;
   String? currency;
   String? paymentMethod;
   String? orderId;

@@ -636,7 +636,7 @@ class _HomeState extends State<Home> {
                       SliverToBoxAdapter(
                         child: ShopBannersSlider(
                           shopBanners: shopBanners,
-                          height: 180,
+                          height: 170,
                         ),
                       ),
                       SliverToBoxAdapter(child: SizedBox(height: 40)),
@@ -1322,7 +1322,7 @@ class _ShopBannersSliderState extends State<ShopBannersSlider> {
                 color: AppColors.scaffoldBackgroundDark,
                 surfaceTintColor: AppColors.scaffoldBackgroundDark,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(23),
+                  borderRadius: BorderRadius.circular(26),
                 ),
                 child: Stack(
                   fit: StackFit.expand,
@@ -1339,7 +1339,7 @@ class _ShopBannersSliderState extends State<ShopBannersSlider> {
                       InkWell(
                         onTap: () => _openShopDetails(shopId),
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(23),
+                          borderRadius: BorderRadius.circular(26),
                           child: CustomNetworkImage(
                             imageUrl: _getImageUrl(banner.image!),
                             boxFit: BoxFit.cover,

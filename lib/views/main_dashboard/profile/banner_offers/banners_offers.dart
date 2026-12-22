@@ -805,9 +805,7 @@ class OfferCard extends StatelessWidget {
             child: Row(
               children: [
                 InkWell(
-                  onTap: () {
-                    context.pushNamed(AppRoutes.bannerSchedule);
-                  },
+
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,

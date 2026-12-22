@@ -108,7 +108,7 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
       _pendingRazorpayOrderId = feeResponse.data!.razorpayId;
 
       final options = {
-        'key': 'rzp_test_U9mq9xq0KrgqmT',
+        'key': 'rzp_live_UCmY4I9VLmulu8', //'rzp_test_U9mq9xq0KrgqmT',
         'amount': (feeResponse.data!.price ?? 0) * 100,
         'order_id': feeResponse.data!.razorpayId,
         'currency': 'INR',
@@ -320,8 +320,7 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
                                         ),
                                         const SizedBox(height: 10),
                                         BodyTextHint(
-                                          title:
-                                              "Only 2:1 images are allowed",
+                                          title: "Only 2:1 images are allowed",
                                           fontSize: 12,
                                           fontWeight: FontWeight.w300,
                                         ),
@@ -513,32 +512,62 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
                                           valueListenable:
                                               selectedDatesNotifier,
                                           builder: (context, selectedDates, _) {
-                                            String dateText = 'Today';
-                                            if (selectedDates.isNotEmpty) {
-                                              var sorted = List<DateTime>.from(
-                                                selectedDates,
-                                              )..sort();
-                                              dateText = sorted
-                                                  .map(
-                                                    (d) => DateFormat(
+                                            if (selectedDates.isEmpty) {
+                                              final String fallbackText =
+                                                  focusedDate != null
+                                                  ? DateFormat(
                                                       'MMM dd, yyyy',
-                                                    ).format(d),
-                                                  )
-                                                  .join('\n');
-                                            } else if (focusedDate != null) {
-                                              dateText = DateFormat(
-                                                'MMM dd, yyyy',
-                                              ).format(focusedDate);
-                                            }
-                                            return Expanded(
-                                              child: Text(
-                                                dateText,
-                                                textAlign: TextAlign.right,
-                                                style: const TextStyle(
-                                                  color: Colors.black,
+                                                    ).format(focusedDate)
+                                                  : 'Today';
+                                              return Expanded(
+                                                child: HeaderTextBlack(
+                                                  title: fallbackText,
+                                                  textAlign: TextAlign.right,
                                                   fontSize: 14,
                                                   fontWeight: FontWeight.w500,
                                                 ),
+                                              );
+                                            }
+                                            final sorted = List<DateTime>.from(
+                                              selectedDates,
+                                            )..sort();
+                                            return Expanded(
+                                              child: Wrap(
+                                                alignment: WrapAlignment.end,
+                                                spacing: 6,
+                                                runSpacing: 6,
+                                                children: sorted.map((d) {
+                                                  return Container(
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 10,
+                                                          vertical: 5,
+                                                        ),
+                                                    decoration: BoxDecoration(
+                                                      color: AppColors
+                                                          .lightWalletBg,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            16,
+                                                          ),
+                                                      border: Border.all(
+                                                        color: AppColors.primary
+                                                            .withValues(
+                                                              alpha: 0.25,
+                                                            ),
+                                                      ),
+                                                    ),
+                                                    child: BodyTextColors(
+                                                      title: DateFormat(
+                                                        'MMM dd, yyyy',
+                                                      ).format(d),
+                                                      fontSize: 11.5,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: AppColors.primary,
+                                                    ),
+                                                  );
+                                                }).toList(),
                                               ),
                                             );
                                           },
@@ -917,6 +946,7 @@ class _CustomCalendarWidgetState extends State<_CustomCalendarWidget> {
 
     DateTime now = DateTime.now();
     DateTime today = DateTime(now.year, now.month, now.day);
+    DateTime maxDate = today.add(const Duration(days: 30));
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 15),
@@ -985,7 +1015,8 @@ class _CustomCalendarWidgetState extends State<_CustomCalendarWidget> {
                 _currentMonth.month,
                 day,
               );
-              bool isPast = cellDate.isBefore(today);
+              bool isOutOfRange =
+                  cellDate.isBefore(today) || cellDate.isAfter(maxDate);
 
               String cellDateStr = DateFormat('yyyy-MM-dd').format(cellDate);
               bool isFull = widget.fullDates.contains(cellDateStr);
@@ -999,7 +1030,7 @@ class _CustomCalendarWidgetState extends State<_CustomCalendarWidget> {
                 alpha: .5,
               );
 
-              if (!isPast) {
+              if (!isOutOfRange) {
                 if (isFull) {
                   textColor = GenericColors.darkRed;
                   bgColor = GenericColors.darkRed.withValues(alpha: .09);
@@ -1015,7 +1046,7 @@ class _CustomCalendarWidgetState extends State<_CustomCalendarWidget> {
               }
 
               return GestureDetector(
-                onTap: isPast || isFull
+                onTap: isOutOfRange || isFull
                     ? null
                     : () {
                         widget.onDateTapped(cellDate);

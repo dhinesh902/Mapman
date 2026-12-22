@@ -593,7 +593,7 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
       _pendingRazorpayOrderId = feeResponse.data!.razorpayId;
 
       final options = {
-        'key': 'rzp_test_U9mq9xq0KrgqmT',
+        'key':'rzp_live_UCmY4I9VLmulu8', //'rzp_test_U9mq9xq0KrgqmT',
         'amount': (feeResponse.data!.price ?? 0) * 100,
         'order_id': feeResponse.data!.razorpayId,
         'currency': 'INR',
@@ -1225,14 +1225,60 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
                 },
               ),
               SizedBox(height: 20),
-              CustomTextField(
-                title: "CTA (call to Action)",
-                controller: ctaController,
-                hintText: "eg.Shop Now",
-                inputAction: TextInputAction.done,
-                onFieldChanged: (value) {
-                  if (mounted) setState(() => ctaController.text = value);
-                },
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const HeaderTextBlack(
+                    title: "CTA (Call to Action)",
+                    fontSize: 16,
+                    fontWeight: FontWeight.w400,
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: const [
+                      'Get it Now',
+                      'Grab Now',
+                      'Contact Now',
+                      'Shop Now',
+                    ].map((ctaOption) {
+                      final bool isSelected = ctaController.text == ctaOption;
+                      return GestureDetector(
+                        onTap: () {
+                          if (mounted) {
+                            setState(() => ctaController.text = ctaOption);
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 9,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AppColors.primary
+                                : AppColors.whiteText,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: isSelected
+                                  ? AppColors.primary
+                                  : AppColors.couponCardBorder,
+                            ),
+                          ),
+                          child: BodyTextColors(
+                            title: ctaOption,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: isSelected
+                                ? AppColors.whiteText
+                                : AppColors.darkText,
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ],
               ),
               SizedBox(height: 40),
 
@@ -1300,29 +1346,57 @@ class _CreateMakeYourBannerState extends State<CreateMakeYourBanner> {
                             ValueListenableBuilder<List<DateTime>>(
                               valueListenable: selectedDatesNotifier,
                               builder: (context, selectedDates, _) {
-                                String dateText = 'Today';
-                                if (selectedDates.isNotEmpty) {
-                                  var sorted = List<DateTime>.from(
-                                    selectedDates,
-                                  )..sort();
-                                  dateText = sorted
-                                      .map(
-                                        (d) => DateFormat(
+                                if (selectedDates.isEmpty) {
+                                  final String fallbackText =
+                                      focusedDate != null
+                                      ? DateFormat(
                                           'MMM dd, yyyy',
-                                        ).format(d),
-                                      )
-                                      .join('\n');
-                                } else if (focusedDate != null) {
-                                  dateText = DateFormat(
-                                    'MMM dd, yyyy',
-                                  ).format(focusedDate);
+                                        ).format(focusedDate)
+                                      : 'Today';
+                                  return Expanded(
+                                    child: HeaderTextBlack(
+                                      title: fallbackText,
+                                      textAlign: TextAlign.right,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  );
                                 }
+                                final sorted = List<DateTime>.from(
+                                  selectedDates,
+                                )..sort();
                                 return Expanded(
-                                  child: HeaderTextBlack(
-                                    title: dateText,
-                                    textAlign: TextAlign.right,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w500,
+                                  child: Wrap(
+                                    alignment: WrapAlignment.end,
+                                    spacing: 6,
+                                    runSpacing: 6,
+                                    children: sorted.map((d) {
+                                      return Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.lightWalletBg,
+                                          borderRadius: BorderRadius.circular(
+                                            16,
+                                          ),
+                                          border: Border.all(
+                                            color: AppColors.primary.withValues(
+                                              alpha: 0.25,
+                                            ),
+                                          ),
+                                        ),
+                                        child: BodyTextColors(
+                                          title: DateFormat(
+                                            'MMM dd, yyyy',
+                                          ).format(d),
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.primary,
+                                        ),
+                                      );
+                                    }).toList(),
                                   ),
                                 );
                               },
@@ -1505,6 +1579,7 @@ class _CustomCalendarWidgetState extends State<_CustomCalendarWidget> {
 
     DateTime now = DateTime.now();
     DateTime today = DateTime(now.year, now.month, now.day);
+    DateTime maxDate = today.add(const Duration(days: 30));
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 15),
@@ -1573,7 +1648,8 @@ class _CustomCalendarWidgetState extends State<_CustomCalendarWidget> {
                 _currentMonth.month,
                 day,
               );
-              bool isPast = cellDate.isBefore(today);
+              bool isOutOfRange =
+                  cellDate.isBefore(today) || cellDate.isAfter(maxDate);
 
               String cellDateStr = DateFormat('yyyy-MM-dd').format(cellDate);
               bool isFull = widget.fullDates.contains(cellDateStr);
@@ -1587,7 +1663,7 @@ class _CustomCalendarWidgetState extends State<_CustomCalendarWidget> {
                 alpha: .5,
               );
 
-              if (!isPast) {
+              if (!isOutOfRange) {
                 if (isFull) {
                   textColor = GenericColors.darkRed;
                   bgColor = GenericColors.darkRed.withValues(alpha: .09);
@@ -1603,7 +1679,7 @@ class _CustomCalendarWidgetState extends State<_CustomCalendarWidget> {
               }
 
               return GestureDetector(
-                onTap: isPast || isFull
+                onTap: isOutOfRange || isFull
                     ? null
                     : () {
                         widget.onDateTapped(cellDate);
