@@ -83,19 +83,25 @@ class _MainDashboardState extends State<MainDashboard> {
       try {
         _apiResponse = await context.read<HomeController>().getVersion();
 
+        if (_apiResponse.status != Status.COMPLETED) {
+          return;
+        }
+
         final forceUpdateStr = _apiResponse.data?.forceUpdate?.toLowerCase();
         forceUpdate = forceUpdateStr == 'true' || forceUpdateStr == '1';
 
-        if (_apiResponse.status == Status.COMPLETED) {
-          latestVersion = Platform.isIOS
-              ? _apiResponse.data?.iosVersion?.toString()
-              : _apiResponse.data?.androidVersion?.toString();
-        }
+        latestVersion = Platform.isIOS
+            ? _apiResponse.data?.iosVersion?.toString()
+            : _apiResponse.data?.androidVersion?.toString();
       } catch (e) {
         debugPrint('Failed to fetch latest version: $e');
+        return;
       }
 
-      if (currentVersion != latestVersion && mounted) {
+      if (latestVersion != null &&
+          latestVersion.isNotEmpty &&
+          currentVersion != latestVersion &&
+          mounted) {
         showDialog(
           context: context,
           barrierDismissible: !forceUpdate,
