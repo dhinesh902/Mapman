@@ -30,7 +30,7 @@ class _HelpAndSupportState extends State<HelpAndSupport> {
               title: 'SMS',
               body: 'Connect With Our Support Team',
               onTap: () async {
-                await CustomLaunchers.sendSms(phoneNumber: '7200176760');
+                await CustomLaunchers.sendSms(phoneNumber: '7010876760');
               },
             ),
             SizedBox(height: 15),
@@ -48,9 +48,9 @@ class _HelpAndSupportState extends State<HelpAndSupport> {
             ProfileListTile(
               image: AppIcons.callP,
               title: 'Call',
-              body: '+91 7200176760',
+              body: '+91 7010876760',
               onTap: () async {
-                await CustomLaunchers.makePhoneCall(phoneNumber: '7200176760');
+                await CustomLaunchers.makePhoneCall(phoneNumber: '7010876760');
               },
             ),
             SizedBox(height: 15),
@@ -59,14 +59,14 @@ class _HelpAndSupportState extends State<HelpAndSupport> {
               title: 'Whats app',
               body: 'Connect With Our Support Team',
               onTap: () async {
-                await CustomLaunchers.openWhatsApp(phoneNumber: '7200176760');
+                await CustomLaunchers.openWhatsApp(phoneNumber: '7010876760');
               },
             ),
             SizedBox(height: 15),
             ProfileListTile(
               image: AppIcons.privacyPolicyP,
               title: 'Our Privacy Policy',
-              body: '+917200176760',
+              body: '+91 7010876760',
               onTap: () async {
                 context.pushNamed(AppRoutes.privacyPolicy);
               },

@@ -145,7 +145,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         'amount': double.parse(amountController.text) * 100,
         'currency': 'INR',
         'name': 'MapMan',
-        'prefill': {'contact': '7200176760', 'email': 'mapman7670@gmail.com'},
+        'prefill': {'contact': '7010876760', 'email': 'mapman7670@gmail.com'},
       };
       try {
         _razorpay.open(options);

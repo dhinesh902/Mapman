@@ -261,6 +261,23 @@ class _RegisterShopDetailState extends State<RegisterShopDetail> {
                 ),
               ),
 
+
+              SizedBox(height: 15),
+              CustomTextField(
+                controller: descriptionController,
+                title: 'Description',
+                maxLength: 200,
+                hintText:
+                    'Describe the product you\'re selling/available/or the service you\'re providing',
+                inputAction: TextInputAction.next,
+                maxLines: 3,
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return "Please enter description";
+                  }
+                  return null;
+                },
+              ),
               SizedBox(height: 15),
               CustomTextField(
                 controller: locationController,
@@ -280,22 +297,6 @@ class _RegisterShopDetailState extends State<RegisterShopDetail> {
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
                     return "Please enter shop address";
-                  }
-                  return null;
-                },
-              ),
-              SizedBox(height: 15),
-              CustomTextField(
-                controller: descriptionController,
-                title: 'Description',
-                maxLength: 200,
-                hintText:
-                    'Describe the product you\'re selling/available/or the service you\'re providing',
-                inputAction: TextInputAction.next,
-                maxLines: 3,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return "Please enter description";
                   }
                   return null;
                 },

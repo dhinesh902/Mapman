@@ -116,13 +116,13 @@ class CategoryChipSelection extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.add, size: 16, color: Color(0XFF8FA0C0)),
+                  const Icon(Icons.add, size: 16, color: AppColors.primary),
                   const SizedBox(width: 5),
                   BodyTextColors(
                     title: 'Add custom',
                     fontSize: 14,
                     fontWeight: FontWeight.w400,
-                    color: const Color(0XFF8FA0C0),
+                    color: AppColors.primary,
                   ),
                 ],
               ),
@@ -142,9 +142,9 @@ class DashedBorderPainter extends CustomPainter {
   final double dashSpace;
 
   const DashedBorderPainter({
-    this.borderColor = const Color(0xFF8FA0C0),
+    this.borderColor = AppColors.primaryBorder,
     this.borderRadius = 20,
-    this.strokeWidth = 1,
+    this.strokeWidth = 2,
     this.dashWidth = 5,
     this.dashSpace = 3,
   });

@@ -647,7 +647,7 @@ class OfferDottedAddButton extends StatelessWidget {
               BodyTextColors(
                 title: 'Add custom',
                 fontSize: 14,
-                fontWeight: FontWeight.w400,
+                fontWeight: FontWeight.w600,
                 color: AppColors.primary,
               ),
             ],

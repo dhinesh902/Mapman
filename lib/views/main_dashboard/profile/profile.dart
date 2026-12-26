@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
@@ -222,12 +224,10 @@ class _ProfileState extends State<Profile> {
                               title: 'Transaction History',
                               body: 'View your transaction & payout history',
                               onTap: () {
-                                context.pushNamed(
-                                  AppRoutes.transactionHistory,
-                                );
+                                context.pushNamed(AppRoutes.transactionHistory);
                               },
                             ),
-                            if (shopId != 0) ...[
+                            if (shopId != 0 && Platform.isAndroid) ...[
                               SizedBox(height: 15),
                               ProfileListTile(
                                 image: AppIcons.bannerP,

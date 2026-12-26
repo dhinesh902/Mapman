@@ -21,6 +21,7 @@ import 'package:mapman/utils/constants/enums.dart';
 import 'package:mapman/controller/profile_controller.dart';
 import 'package:mapman/model/shop_detail_model.dart';
 import 'package:mapman/routes/api_routes.dart';
+import 'package:mapman/service/ios_iap_service.dart';
 import 'package:mapman/utils/storage/session_manager.dart';
 import 'package:mapman/views/main_dashboard/profile/banner_offers/create_make_your_banner.dart';
 import 'package:mapman/views/widgets/custom_dialogues.dart';
@@ -46,19 +47,51 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
   final ValueNotifier<DateTime?> focusedDateNotifier = ValueNotifier(null);
   late OfferController offerController;
   late ProfileController profileController;
-  late Razorpay _razorpay;
+  Razorpay? _razorpay;
+  IosIapService? _iosIapService;
   BannerData? _pendingBannerData;
   String? _pendingRazorpayOrderId;
+  bool _isIapLoadingOpen = false;
 
   @override
   void initState() {
     super.initState();
     offerController = context.read<OfferController>();
     profileController = context.read<ProfileController>();
-    _razorpay = Razorpay();
-    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
-    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
-    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
+    if (Platform.isIOS) {
+      _iosIapService = IosIapService()
+        ..initialize(
+          onPurchased: (_) async {
+            if (!mounted) return;
+            _closeIapLoadingIfOpen();
+            final bannerData = _pendingBannerData;
+            if (bannerData != null) {
+              await _submitImageBanner(bannerData);
+            }
+          },
+          onError: (message) {
+            if (!mounted) return;
+            _closeIapLoadingIfOpen();
+            _pendingBannerData = null;
+            CustomToast.show(context, title: message, isError: true);
+          },
+          onCanceled: () {
+            if (!mounted) return;
+            _closeIapLoadingIfOpen();
+            _pendingBannerData = null;
+            CustomToast.show(
+              context,
+              title: 'Purchase canceled',
+              isError: true,
+            );
+          },
+        );
+    } else {
+      _razorpay = Razorpay();
+      _razorpay!.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
+      _razorpay!.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
+      _razorpay!.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (widget.banner == null) {
         CategoryDialogue.showBannerTermsDialog(context);
@@ -83,7 +116,8 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
 
   @override
   void dispose() {
-    _razorpay.clear();
+    _razorpay?.clear();
+    _iosIapService?.dispose();
     profileImageNotifier.dispose();
     proceedToPaymentNotifier.dispose();
     selectedShopNotifier.dispose();
@@ -92,7 +126,32 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
     super.dispose();
   }
 
+  void _closeIapLoadingIfOpen() {
+    if (_isIapLoadingOpen && mounted) {
+      _isIapLoadingOpen = false;
+      Navigator.pop(context);
+    }
+  }
+
   Future<void> _startBannerPayment(BannerData bannerData) async {
+    if (Platform.isIOS) {
+      final int selectedDays = bannerData.bannerSchedule?.length ?? 0;
+      if (IosIapService.productIdForDays(selectedDays) == null) {
+        CustomToast.show(
+          context,
+          title:
+              'Please select ${IosIapService.supportedDays.join(", ")} days',
+          isError: true,
+        );
+        return;
+      }
+      _pendingBannerData = bannerData;
+      _isIapLoadingOpen = true;
+      CustomDialogues.showLoadingDialogue(context);
+      await _iosIapService?.purchaseBanner(days: selectedDays);
+      return;
+    }
+
     CustomDialogues.showLoadingDialogue(context);
     final feeResponse = await offerController.payShopBannerFee(
       chargeId: offerController.bannerChargeData.data?.id ?? 1,
@@ -120,7 +179,7 @@ class _UploadMakeYourBannerState extends State<UploadMakeYourBanner> {
         },
       };
       try {
-        _razorpay.open(options);
+        _razorpay?.open(options);
       } catch (e) {
         CustomToast.show(context, title: e.toString(), isError: true);
       }
