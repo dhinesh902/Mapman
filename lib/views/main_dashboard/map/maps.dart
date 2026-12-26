@@ -304,7 +304,6 @@ class _MapsState extends State<Maps> {
         _categoryColors[category] ?? _categoryColors['others']!;
 
     final textPainter = TextPainter(
-      textAlign: TextAlign.center,
       text: TextSpan(
         children: [
           TextSpan(text: "${displayText.capitalize()}\n"),
@@ -323,7 +322,6 @@ class _MapsState extends State<Maps> {
           fontWeight: FontWeight.w700,
         ).textStyle,
       ),
-      textDirection: TextDirection.ltr,
     );
     textPainter.layout();
 

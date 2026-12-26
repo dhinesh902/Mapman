@@ -32,7 +32,6 @@ class _ExpandableDescriptionState extends State<ExpandableDescription> {
         final textPainter = TextPainter(
           text: textSpan,
           maxLines: 2,
-          textDirection: TextDirection.ltr,
         );
 
         textPainter.layout(maxWidth: constraints.maxWidth);
