@@ -644,6 +644,9 @@ class HomeController extends ChangeNotifier {
 
   void removeCategoryLocally(String categoryName) {
     _categories.remove(categoryName);
+    if (_category?.toLowerCase() == categoryName.toLowerCase()) {
+      _category = null;
+    }
     notifyListeners();
   }
 

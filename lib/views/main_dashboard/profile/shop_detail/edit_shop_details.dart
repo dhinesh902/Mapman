@@ -525,12 +525,14 @@ class _EditShopDetailState extends State<EditShopDetail> {
                       homeController.setSelectedCategory = cat;
                     },
                     onDelete: (cat) async {
+                      homeController.removeCategoryLocally(cat);
                       final response = await homeController.deleteCategory(
                         categoryName: cat,
                       );
                       if (!context.mounted) return;
-                      if (response.status == Status.COMPLETED) {
-                      } else {
+                      if (response.status != Status.COMPLETED) {
+                        await homeController.getHome();
+                        if (!context.mounted) return;
                         ExceptionHandler.handleUiException(
                           context: context,
                           status: response.status,

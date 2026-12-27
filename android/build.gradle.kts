@@ -17,6 +17,9 @@ subprojects {
 }
 subprojects {
     plugins.withId("com.android.library") {
+        if (project.name == "wakelock_plus") {
+            pluginManager.apply("org.jetbrains.kotlin.android")
+        }
         extensions.configure<com.android.build.api.variant.LibraryAndroidComponentsExtension>("androidComponents") {
             finalizeDsl { extension ->
                 if ((extension.compileSdk ?: 0) < 36) {
